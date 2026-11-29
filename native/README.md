@@ -28,8 +28,8 @@ Set by what current Xcode (27) can still target:
 
 Older than that needs an older Xcode, or just use the web version in Safari.
 **Tested** (Swift build) on macOS 27 (Apple silicon) and the iOS 27 iPhone and iPad
-simulators. Not yet run on a real device or old hardware, so the first band-computer
-launch is the real test.
+simulators, and run on an iPhone 17 Pro (iOS 27). Installed on the band's iPad 5th gen
+(iPadOS 16.7) but not yet confirmed running there, and not yet run on the band computer.
 
 ## Build
 
@@ -57,6 +57,40 @@ Settings > Privacy & Security > **Open Anyway**.) After that it opens normally.
 `OORehearsal-iOS` scheme and the iPad, press Run. With the paid developer team in
 `project.yml` the install lasts a year. For bandmates' iPads, TestFlight is the
 no-cable route (needs an App Store Connect app record first).
+
+**Old iPads (iPadOS 15-16, e.g. the band's iPad 5th gen):** Xcode 27 can't install to
+anything below iOS 17. The iPad doesn't appear as a destination at all, and `devicectl`
+calls its pairing "unsupported". The app itself is fine there (it targets iOS 15), so
+install around Xcode with libimobiledevice over USB:
+
+```bash
+brew install libimobiledevice ideviceinstaller   # once
+idevice_id -l                                    # the iPad's UDID (40 hex digits on old iPads)
+```
+
+1. **First time per iPad:** plug it in, unlock, tap **Trust**. Register the UDID with
+   the team at developer.apple.com > Certificates, IDs & Profiles > **Devices**.
+2. **Build for any iOS device, signed:**
+   ```bash
+   xcodebuild -project OORehearsal.xcodeproj -scheme OORehearsal-iOS -configuration Release \
+     -destination 'generic/platform=iOS' -derivedDataPath build/generic \
+     -allowProvisioningUpdates build
+   ```
+   Check the new iPad is in the signing profile:
+   `security cms -D -i "build/generic/Build/Products/Release-iphoneos/OO Rehearsal.app/embedded.mobileprovision" | grep <UDID>`.
+   If it isn't, Xcode reused a cached profile from before the iPad was registered.
+   Move that profile out of `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`
+   (match the `UUID` in the embedded profile) and build again; Xcode downloads a
+   current one that lists every registered device.
+3. **Install:**
+   `ideviceinstaller -u <UDID> install "build/generic/Build/Products/Release-iphoneos/OO Rehearsal.app"`
+4. **First time only, Developer Mode** (iPadOS 16 won't open a development build
+   without it): `idevicedevmodectl -u <UDID> reveal` makes the switch appear, then on
+   the iPad go to Settings > Privacy & Security > **Developer Mode**, turn it on, let it
+   restart, and confirm **Turn On**.
+
+Every app update means the cable and steps 2-3 again; Wi-Fi install doesn't work on
+these. Chart-only changes don't need any of this: drop a new `songs.js` in (see below).
 
 ## Updating songs without rebuilding
 
