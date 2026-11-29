@@ -32,8 +32,9 @@ first; see [The web version](#the-web-version).
 
 ## Where the songs come from
 
-This repo is public; the charts are not. It lives inside the band repo as a git
-submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
+This repo is private (`oo-eric/rehearsal`, so cloning it, or running
+`git submodule update` in the band repo, needs GitHub access), and the charts still
+stay out of it. It lives inside the band repo as a git submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
 `--songs DIR`). A fresh clone with no charts shows the demo song. The band computer
 gets real songs through the zip, never through GitHub.
 
