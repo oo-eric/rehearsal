@@ -236,6 +236,15 @@ let r1 = solo.run!
 let downbeatsLater = (r1.t0 - r0.t0) / spbMs
 check(Int(r1.bpm) == Int(r0.bpm) + 5 && abs(downbeatsLater - downbeatsLater.rounded()) < 0.01 && Int(downbeatsLater.rounded()) % 4 == 0,
       "tempo change waits for the next unscheduled downbeat (\(Int(downbeatsLater.rounded())) beats on)")
+// back mid-line restarts the line; back again (bar reset to -1 by the jump) leaves it
+spin((r1.t0 + 60000 / r1.bpm * 8.5 - HostClock.now()) / 1000)   // two bars into the retimed run
+let midRow = solo.row, midFirst = song.rows[midRow].firstBar
+if solo.bar > midFirst {
+    solo.fire(.prev)
+    check(solo.row == midRow && solo.run?.fromBar == midFirst, "back mid-line -> first bar of this line (row \(midRow), bar \(midFirst))")
+    solo.fire(.prev)
+    check(solo.row == max(0, midRow - 1), "back again -> previous line (row \(solo.row))")
+} else { print("  (skipped back-mid-line: bar \(solo.bar) is the first bar of row \(midRow))") }
 solo.fire(.play)
 check(!solo.tempo && solo.run == nil && solo.bar == -1, "P stops")
 

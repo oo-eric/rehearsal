@@ -171,6 +171,14 @@ final class Rehearsal: ObservableObject {
         share()
     }
 
+    /// Back one line. In tempo mode, back from past a line's first bar restarts this line
+    /// (a fumbled bar costs one press, not a lost place); back again leaves it. startRun
+    /// resets `bar` to -1, so a quick second press always reaches the previous line.
+    func backLine() {
+        guard let s = song else { return }
+        if tempo && bar > s.rows[row].firstBar { goRow(row) } else { goRow(row - 1) }
+    }
+
     func goSection(_ delta: Int) {
         guard let s = song else { return }
         let cur = s.rows[row].sec
@@ -648,7 +656,7 @@ final class Rehearsal: ObservableObject {
     private var anyOverlay: Bool { tempoOpen || pickerOpen || learnOpen }
 
     private func stepLine(_ delta: Int) {
-        goRow(row + delta)
+        if delta < 0 { backLine() } else { goRow(row + delta) }
         // In page mode goRow re-marks the page clock; a line tap isn't a page turn, so
         // don't let the next pedal press measure tempo from it.
         if page { turnAt = 0; turnEst = []; pedalTempo = false }
@@ -707,7 +715,7 @@ final class Rehearsal: ObservableObject {
         if action == .songs && tempoOpen { tempoOpen = false; return }   // Esc closes the panel
         switch action {
         case .next: if page { turnPage(1) } else { goRow(row + 1) }
-        case .prev: if page { turnPage(-1) } else { goRow(row - 1) }
+        case .prev: if page { turnPage(-1) } else { backLine() }
         case .nextSection: goSection(1)
         case .prevSection: goSection(-1)
         case .restart: goRow(0)
