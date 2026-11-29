@@ -128,10 +128,13 @@ func vlq(_ v: Int) -> [UInt8] {
     while v > 0 { out.insert(UInt8(v & 0x7F) | 0x80, at: 0); v >>= 7 }
     return out
 }
-let trk: [UInt8] = [0x00, 0xFF, 0x58, 0x04, 3, 2, 24, 8]               // 3/4
-    + vlq(288) + [0x90, 36, 100] + vlq(96) + [36, 0]                       // bar 2 beat 0, running status off
-    + vlq(48) + [0x90, 40, 70] + vlq(48) + [0x80, 40, 0]                   // beat 1.5, half a beat
-    + [0x00, 0xFF, 0x2F, 0x00]
+// Built up a statement at a time, not one long `+` chain: Swift 5.7 (what Command
+// Line Tools ships) times out type-checking the chain, and CLT is the whole point
+// of build-cli.sh.
+var trk: [UInt8] = [0x00, 0xFF, 0x58, 0x04, 3, 2, 24, 8]               // 3/4
+trk += vlq(288); trk += [0x90, 36, 100]; trk += vlq(96); trk += [36, 0]    // bar 2 beat 0, running status off
+trk += vlq(48);  trk += [0x90, 40, 70];  trk += vlq(48); trk += [0x80, 40, 0]  // beat 1.5, half a beat
+trk += [0x00, 0xFF, 0x2F, 0x00]
 let smf: [UInt8] = [0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4D, 0x54, 0x72, 0x6B,
                     0, 0, UInt8(trk.count >> 8), UInt8(trk.count & 0xFF)] + trk
 let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("oo-midi-test-\(getpid())")
