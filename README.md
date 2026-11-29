@@ -37,11 +37,11 @@ submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
 `--songs DIR`). A fresh clone with no charts shows the demo song. The band computer
 gets real songs through the zip, never through GitHub.
 
-
 `songs/<slug>/lead.md`. `build.py` parses every song that has one: `## Section — bars A-B`
 headings, `| Chord //// |` rows (split bars like `| A // E // |` keep their beats),
 lyric lines under each row, `(note)` cells as cues. Tempo comes from lead.md's
-`NNN bpm` line, falling back to meta.md. **Never edit `songs.js`. Fix lead.md and
+`NNN bpm` line, falling back to meta.md. Covers (`songs/covers/<slug>/`) are opt-in:
+add the slug to `COVERS` in `build.py`. **Never edit `songs.js`. Fix lead.md and
 rebuild.**
 
 ```bash

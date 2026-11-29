@@ -10,6 +10,9 @@ Songs are read from ../songs/<slug>/lead.md by default (this repo lives inside t
 band repo as a submodule). Without real charts, the app falls back to
 app/songs.example.js.
 
+Covers live in ../songs/covers/<slug>/lead.md and are only built when their slug is
+in COVERS below, so a half-charted cover doesn't land in the picker by accident.
+
 lead.md is the source of truth (see songs/README.md). This script never edits it.
 It validates each section's bar count against the "— bars A-B" in its heading and
 prints mismatches, which are usually chart typos worth fixing in lead.md.
@@ -27,6 +30,8 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_SONGS_DIR = HERE.parent / "songs"  # when this repo sits inside the band repo
 APP_DIR = HERE / "app"
 DIST_DIR = HERE / "dist"
+# Covers that go in the app (folders under <songs>/covers/). Add a slug to include one.
+COVERS = ["maniac"]
 
 SECTION_RE = re.compile(r"^##\s+(?P<name>.+?)\s*(?:[—–-]+\s*bars?\s+(?P<a>\d+)\s*[-–]\s*(?P<b>\d+))?\s*$")
 TEMPO_RE = re.compile(r"(\d{2,3})\s*bpm", re.I)
@@ -171,7 +176,14 @@ def main() -> int:
         return 1
 
     songs = []
-    for lead in sorted(songs_dir.glob("*/lead.md")):
+    leads = sorted(songs_dir.glob("*/lead.md"))
+    for slug in COVERS:
+        lead = songs_dir / "covers" / slug / "lead.md"
+        if lead.exists():
+            leads.append(lead)
+        else:
+            print(f"skip  {slug}: no covers/{slug}/lead.md")
+    for lead in leads:
         song = parse_lead(lead)
         if not song["sections"]:
             print(f"skip  {song['slug']}: no sections")
