@@ -88,9 +88,19 @@ notes. Everything else stays as it was: Chords still plays its patch on top, and
 Tap the right ⅔ of the screen for the next line, left ⅓ for the previous one (one line
 at a time, in page mode too). Swipe left for the next screenful, right to go back a
 screenful: in page mode that's a page turn, and it measures tempo like the pedal does.
-Tap the **song title** for the
-song list, the **PAGE-TURN / TEMPO** label to start/stop tempo mode, outside a panel to
-close it.
+The header's controls are outlined buttons with icons, and nothing else up there takes a
+tap:
+
+- **♫ Song title ▾**: the song list (`S` on the Mac).
+- **Sliders · key · bpm**: the tempo & sound panel (`B`).
+- **▶ / ■**: start/stop tempo mode (`P`). It fills orange while playing (yellow with a
+  loop on). The beat dots and the mode label next to it are status, not buttons.
+- **Link**: take this screen solo or rejoin (`L`). The icon is green when linked.
+
+On narrow screens (under 700pt, i.e. a phone held upright) the header takes two rows:
+song and ▶ on top, tempo, link, beat dots and mode underneath. Button text never goes
+below 13pt on iPhone/iPad (`Theme.minControlText`). On the Mac each button also shows
+its key. Tap outside a panel to close it.
 
 ## How it fits together
 

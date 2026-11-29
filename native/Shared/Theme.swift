@@ -8,8 +8,12 @@ enum Theme {
     /// them for: the Mac. iPhone and iPad are driven by touch and pedals.
     #if os(iOS)
     static let keyHints = false
+    /// Header buttons never shrink below this (points): a phone in landscape is ~400pt
+    /// tall, and 2.4vh of that is too small to aim a thumb at.
+    static let minControlText: CGFloat = 13
     #else
     static let keyHints = true
+    static let minControlText: CGFloat = 0
     #endif
 
     static let bg = Color(hex: 0x0b0c0e)

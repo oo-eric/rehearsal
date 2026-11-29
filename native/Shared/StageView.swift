@@ -97,52 +97,155 @@ struct HeaderView: View {
         return s.uppercased()
     }
 
+    /// Phones held upright (and other narrow screens) get two rows; one row of five
+    /// controls doesn't fit in ~400pt at a size anyone can read or hit.
+    private var narrow: Bool { m.w < 700 }
+    private var size: CGFloat { max(min(m.vh(2.4), m.vw(2.2)), Theme.minControlText) }
+    private var playing: Bool { model.tempo }
+    private var modeTint: Color { model.loop != nil ? Theme.hot : playing ? Theme.accent : Theme.ink }
+
+    // Every control is a Chip: an outlined capsule with an icon, so it reads as a
+    // button. Nothing else in the header is tappable.
     var body: some View {
-        let size = m.vh(2.4)
-        HStack(alignment: .center, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: m.vw(1.2)) {
-                Text(song.title.uppercased()).font(Theme.sans(size, .bold)).tracking(size * 0.04).lineLimit(1)
-                Text(meta).font(Theme.sans(size)).foregroundColor(Theme.dim).lineLimit(1)
-                    .onTapGesture { model.fire(.tempo) }
-            }
-            .onTapGesture { model.fire(.songs) }
-            Spacer(minLength: m.vw(2))
-            HStack(alignment: .center, spacing: m.vw(1.2)) {
-                if model.sync != nil { linkLabel(size).onTapGesture { model.fire(.link) } }
-                Text(mode)
-                    .font(Theme.sans(size * 0.85, model.tempo ? .bold : .regular))
-                    .tracking(size * 0.85 * 0.08)
-                    .foregroundColor(model.loop != nil ? Theme.hot : model.tempo ? Theme.accent : Theme.dim)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                if model.tempo {
-                    HStack(spacing: m.vh(0.6)) {
-                        ForEach(0..<4, id: \.self) { i in
-                            Circle()
-                                .fill(i == model.beat ? (i == 0 ? Theme.accent : Theme.hot) : Theme.faint)
-                                .frame(width: m.vh(1.6), height: m.vh(1.6))
-                        }
+        Group {
+            if narrow {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: size * 0.6) {
+                        songChip.layoutPriority(1)
+                        Spacer(minLength: size * 0.5)
+                        playChip(withMode: false)
+                    }
+                    HStack(spacing: size * 0.6) {
+                        tempoChip.layoutPriority(1)
+                        if model.sync != nil { linkChip(compact: true) }
+                        Spacer(minLength: size * 0.5)
+                        beatDots
+                        modeText.foregroundColor(playing || model.loop != nil ? modeTint : Theme.dim)
                     }
                 }
+            } else {
+                HStack(spacing: size * 0.6) {
+                    songChip.layoutPriority(2)
+                    tempoChip.layoutPriority(1)
+                    Spacer(minLength: size)
+                    if model.sync != nil { linkChip(compact: false) }
+                    beatDots
+                    playChip(withMode: true)
+                }
             }
-            .contentShape(Rectangle())
-            .onTapGesture { model.fire(.play) }
         }
-        .padding(.top, m.vh(1.2)).padding(.bottom, m.vh(0.6)).padding(.horizontal, m.vw(2))
-        .contentShape(Rectangle())
-        .onTapGesture { model.fire(.songs) }
+        .padding(.top, m.vh(1)).padding(.bottom, m.vh(0.4)).padding(.horizontal, m.vw(2))
+    }
+
+    private var songChip: some View {
+        Chip(icon: "music.note.list", key: "S", size: size, action: { model.fire(.songs) }) {
+            Text(song.title.uppercased()).font(Theme.sans(size, .bold)).tracking(size * 0.04)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Image(systemName: "chevron.down").font(.system(size: size * 0.6, weight: .bold))
+                .foregroundColor(Theme.dim)
+        }
+        .accessibilityLabel("Songs: \(song.title)")
+    }
+
+    private var tempoChip: some View {
+        Chip(icon: "slider.horizontal.3", key: "B", size: size, action: { model.fire(.tempo) }) {
+            Text(meta).font(Theme.sans(size)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .accessibilityLabel("Tempo and sound: \(meta)")
+    }
+
+    private func linkChip(compact: Bool) -> some View {
+        let on = model.linkEnabled && !model.peerNames.isEmpty
+        return Chip(icon: "link", key: "L", size: size * 0.85, tint: on ? Theme.linkOn : Theme.dim,
+                    action: { model.fire(.link) }) {
+            if !compact { linkLabel(size * 0.85) }
+        }
+    }
+
+    @ViewBuilder private var beatDots: some View {
+        if playing {
+            HStack(spacing: size * 0.25) {
+                ForEach(0..<4, id: \.self) { i in
+                    Circle()
+                        .fill(i == model.beat ? (i == 0 ? Theme.accent : Theme.hot) : Theme.faint)
+                        .frame(width: size * 0.65, height: size * 0.65)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var modeText: some View {
+        Text(mode)
+            .font(Theme.sans(size * 0.85, playing ? .bold : .regular))
+            .tracking(size * 0.85 * 0.08)
+            .lineLimit(1).minimumScaleFactor(0.5)
+    }
+
+    private func playChip(withMode: Bool) -> some View {
+        Chip(icon: playing ? "stop.fill" : "play.fill", key: "P", size: size, tint: modeTint,
+             fill: playing ? modeTint.opacity(0.16) : Theme.panel,
+             stroke: playing ? modeTint.opacity(0.7) : Theme.line,
+             action: { model.fire(.play) }) {
+            if withMode { modeText }
+        }
+        .accessibilityLabel(playing ? "Stop" : "Play")
     }
 
     private func linkLabel(_ size: CGFloat) -> some View {
         let peers = model.peerNames.count
         let text = !model.linkEnabled ? "Unlinked" : peers > 0 ? "Linked · \(peers + 1)" : "Solo"
-        let font = Theme.sans(size * 0.75)
-        return (peers > 0 && model.linkEnabled ? Text("●  ").foregroundColor(Theme.linkOn) : Text(""))
+        let font = Theme.sans(size * 0.85)
+        return ((peers > 0 && model.linkEnabled ? Text("●  ").foregroundColor(Theme.linkOn) : Text(""))
             .font(font) +
             Text(text.uppercased())
             .font(font)
-            .tracking(size * 0.75 * 0.08)
+            .tracking(size * 0.85 * 0.08)
             .strikethrough(!model.linkEnabled)
             .foregroundColor(peers > 0 && model.linkEnabled ? Theme.dim : Theme.faint)
+        ).lineLimit(1)
+    }
+}
+
+/// A header control: icon + label in an outlined capsule, so it looks like something to
+/// tap. On the Mac it also shows its key. The hit area runs a bit past the capsule, so a
+/// thumb that lands just above or below it still counts.
+struct Chip<Label: View>: View {
+    let icon: String
+    var key: String? = nil
+    let size: CGFloat
+    var tint: Color = Theme.ink
+    var fill: Color = Theme.panel
+    var stroke: Color = Theme.line
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: size * 0.45) {
+                Image(systemName: icon).font(.system(size: size * 0.85, weight: .semibold))
+                label()
+                if Theme.keyHints, let k = key {
+                    Text(k).font(Theme.sans(size * 0.65, .bold)).foregroundColor(Theme.dim)
+                        .padding(.horizontal, size * 0.3).padding(.vertical, size * 0.08)
+                        .overlay(RoundedRectangle(cornerRadius: size * 0.2).stroke(Theme.faint, lineWidth: 1))
+                }
+            }
+            .foregroundColor(tint)
+            .padding(.horizontal, size * 0.75).padding(.vertical, size * 0.42)
+            .background(Capsule().fill(fill))
+            .overlay(Capsule().stroke(stroke, lineWidth: max(1, size * 0.07)))
+            .padding(.vertical, size * 0.3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ChipPress())
+    }
+}
+
+/// Dim while pressed, so a tap visibly lands.
+struct ChipPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
     }
 }
 

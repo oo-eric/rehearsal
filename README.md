@@ -67,7 +67,7 @@ On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
   with an optional click placed on an exact audio sample (not a timer), so it stays
   steady. Back is two-stage here too: past a line's first bar, back restarts that line
   from its first bar; a second press goes to the line before.
-- **Tempo & practice** (`B`, or tap the bpm in the header): ±1/±5 bpm, 50–100% of the
+- **Tempo & practice** (`B`, or the tempo button in the header): ±1/±5 bpm, 50–100% of the
   chart tempo, tap tempo (`T`), reset (`0`), loop this section (`O`) or this line, and a
   speed trainer that adds 1/2/5 bpm each loop pass up to the chart tempo. Changes made
   while playing land on the next downbeat, so the groove doesn't stumble. The set tempo
@@ -91,7 +91,7 @@ On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
 
 Every copy of the native app nearby (Mac, iPad, iPhone) links up automatically and follows
 whoever touched a control last: song, row, play/stop, jumps, and tempo nudges. The click
-on/off stays per device. The header shows **Linked · N**. Press `L` (or tap the badge)
+on/off stays per device. The header shows **Linked · N**. Press `L` (or tap the link button)
 to take one screen solo, then again to rejoin, which also makes that screen the leader.
 
 - **Transport:** MultipeerConnectivity (`native/Shared/PeerLink.swift`). Works over Wi-Fi,
