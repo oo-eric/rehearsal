@@ -46,8 +46,9 @@ Settings > Privacy & Security > **Open Anyway**.) After that it opens normally.
 `project.yml` the install lasts a year. For bandmates' iPads, use TestFlight (below):
 no cable, and updates arrive on their own.
 
-**TestFlight:** `./testflight.sh` archives and uploads. Processing takes 5-15 minutes,
-then the build shows up in App Store Connect > TestFlight.
+**TestFlight:** `./testflight.sh` archives and uploads the iPad/iPhone app;
+`./testflight.sh mac` does the Mac app. Processing takes 5-15 minutes, then the build shows
+up in App Store Connect > TestFlight. Mac builds install through the TestFlight app on the Mac.
 
 - It builds from `git archive HEAD`, not the working tree, so **commit first**. That
   also means `charts/songs.js` and `midi/` (gitignored) never ship: anyone with the
@@ -64,6 +65,13 @@ then the build shows up in App Store Connect > TestFlight.
   timestamp, and the version is `MARKETING_VERSION` in `project.yml`.
 - `ITSAppUsesNonExemptEncryption` is `false`: the only encryption is Apple's own
   (Multipeer), which is exempt, so TestFlight skips the export-compliance question.
+- **Mac:** the archive is signed with `macOS/AppStore.entitlements` (sandboxed), and the
+  script refuses to upload one that isn't sandboxed or lacks `container-migration.plist`.
+  Export uses `ExportOptions-MacAppStore.plist`: the "OO Rehearsal Mac AppStore" profile
+  (expires 2027-08-23) for the app, and the **Mac Installer Distribution** cert (keychain:
+  "3rd Party Mac Developer Installer", expires 2027-12-04) for the `.pkg`. **A TestFlight
+  or App Store install on the band computer is sandboxed, so its first launch moves the
+  songs into the container** (see Mac App Store prep). Plan that switch; don't stumble into it.
 
 **Old iPads (iPadOS 15-16, e.g. the band's iPad 5th gen):** Xcode 27 can't install to
 anything below iOS 17. The iPad doesn't appear as a destination at all, and `devicectl`
@@ -142,9 +150,9 @@ Not shipped yet, but the groundwork is in:
 *move*: afterwards an ordinary (unsandboxed) build finds an empty library. Test sandboxing on
 another Mac, or under a different bundle ID as the 2026-12-04 test did.
 
-Still to do for the store: a Mac App Store archive/upload path (Xcode signing with the team,
-a `MAC_APP_STORE` profile), adding macOS to the App Store Connect record, and checking MIDI
-pedals inside the sandbox.
+Done since: macOS is on the App Store Connect record (one listing with iOS), and
+`./testflight.sh mac` archives and uploads (first Mac build 2026-12-04). Still to do:
+checking MIDI pedals inside the sandbox, and the store listing itself.
 
 ## Played parts (MIDI)
 
