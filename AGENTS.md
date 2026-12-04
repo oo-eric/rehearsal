@@ -47,12 +47,13 @@ Planned work, roughly in order (not built yet):
    `songs.js` import never overwrites a song edited or deleted in the app
    (`ImportPolicy.keepEdits`); `.replace` is for an import the user explicitly asks
    for. No UI for lead.md import yet: that comes with the editor.
-2. **Song editor.** Library (new, import, duplicate, delete), then a song screen:
-   title/key/bpm (with tap tempo)/time signature, sections as cards, bars you tap to
-   set a chord from a chord pad (roots, qualities, slash bass, N.C., and chips for the
-   chords already in this song), split bars, rows as phrases with a lyric field each,
-   reorder sections, and "repeat section" (same chords, new lyrics). Bar numbers are
-   computed, never typed. Undo everywhere. "Play from here" opens the stage at that bar.
+2. **Song editor. Done** (`SongEditor.swift` model, `EditorView.swift` screen,
+   `Tests/EditorTests.swift`): new/edit/delete from the song list or ⌘N/⌘E, sections
+   as cards, tap a bar for the chord pad, split bars, rows with lyric lines and cues,
+   repeat/move sections, time signature, undo, bar numbers computed on save. While it's
+   open, `Rehearsal.key`/`fire` ignore input and both platforms' key capture passes
+   keys through to text fields. Not built yet: an Import button (lead.md / songs.js
+   from Files), duplicate song, tap tempo in the editor, PDF export for printing.
 3. **Sync within a band.** First the in-room path over the existing Multipeer link
    (exchange song revisions on connect), then a CloudKit shared zone per band for
    edits made away from rehearsal. Merge rule: per-song revision, tombstones for

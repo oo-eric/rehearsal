@@ -400,6 +400,7 @@ check(A.row == 3 && A.bpmOf(A.song!) == 101, "a web-view build's state message i
 // MARK: - song library (Tests/StoreTests.swift)
 
 runStoreTests(here: here)
+runEditorTests(here: here)
 
 print(fails == 0 ? "\nall passed" : "\n\(fails) FAILED")
 exit(fails == 0 ? 0 : 1)

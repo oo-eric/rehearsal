@@ -160,6 +160,10 @@ Rehearsal --@Published--> StageView / Panels (SwiftUI)
 - `Shared/SongStore.swift`: `SongDoc` (a song as stored: chart + id, revision, last
   edited by, tombstone) and `SongStore` (the folder of `<id>.json` files; save, delete,
   and imports that never overwrite an in-app edit).
+- `Shared/SongEditor.swift`: the song editor's model (a draft `SongDoc`, the selected
+  bar, chord-pad logic, undo, save rules). `Shared/EditorView.swift` draws it full
+  screen in place of the stage. While it's open, `RehearsalApplication.capturing`
+  (iOS) and the Mac key monitor let keys through to its text fields.
 - `Shared/LeadSheet.swift`: lead.md -> `SongDoc`, ported rule for rule from
   `build.py`. `Tests/StoreTests.swift` checks it against `build.py`'s output for every
   real chart when the band repo's `songs/` is there.

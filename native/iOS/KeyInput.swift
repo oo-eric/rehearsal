@@ -5,9 +5,11 @@ import UIKit
 /// Config.swift bindings work no matter what has focus. Cmd/Ctrl/Option combos pass through.
 final class RehearsalApplication: UIApplication {
     static var onKey: ((_ name: String, _ detail: String) -> Void)?
+    /// False while keys should reach text fields as usual (the song editor is open).
+    static var capturing: () -> Bool = { true }
 
     override func sendEvent(_ event: UIEvent) {
-        if let presses = event as? UIPressesEvent, let handler = Self.onKey {
+        if let presses = event as? UIPressesEvent, let handler = Self.onKey, Self.capturing() {
             var swallowed = false
             for press in presses.allPresses {
                 guard let key = press.key else { continue }

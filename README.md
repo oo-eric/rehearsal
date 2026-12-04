@@ -19,6 +19,7 @@ rehearsal/
       Song.swift        the chart model; loads the library (importing songs.js into it)
       SongStore.swift   the song library: one file per song, imports that keep edits
       LeadSheet.swift   lead.md import (build.py's parser, ported)
+      SongEditor.swift  creating/editing a song: edits, undo, save rules; EditorView.swift draws it
       AppCore.swift     wires it all together
     Tests/          command-line tests: chords, synth, timeline, sync (./Tests/run.sh)
   charts/
@@ -32,7 +33,32 @@ The app used to be a web page in a WKWebView. It is now native Swift end to end
 iOS 15+. The old browser version (`app/`) is retired: it was removed on 2026-12-03 and
 lives on only in git history (`git log -- app/`).
 
-## Where the songs come from
+## Making and editing songs
+
+Songs are created and edited in the app, no files or tools needed. Open the song list
+(the song name in the header, `S`, or Esc) and tap **+ New song**, or **Edit** next to a
+song. On the Mac: Song > New Song (⌘N) / Edit Song (⌘E).
+
+- **Title, key, tempo, time signature** at the top. Changing the time signature
+  rescales the bars that were full bars of the old one.
+- **Sections** are cards. **+ Section** adds one (Verse and Chorus are numbered for
+  you); `•••` on a section repeats it (same chords, blank lyrics, next number), moves
+  it, or deletes it.
+- **Rows** are phrases: a row of bars with its lyric lines and an optional cue under
+  it. **+ Row** copies the last row's chords, since rows usually repeat.
+- **Tap a bar** to open the chord pad: the song's chords so far (one tap sets the bar
+  and moves to the next, so a row of chords is four taps), or build one from a root,
+  ♯/♭, a quality (m, 7, maj7, sus4...) and `/` for a bass note, or type any chord.
+  Split a bar into two chords, change beats, add or delete bars. A chord the app can't
+  play gets a red outline; it still shows as typed.
+- Bar numbers are counted for you, never typed. Undo/redo (↶ ↷) cover every change.
+  **Save** opens the stage at the row you were on. Cancel and Delete ask twice.
+
+Each song is saved as its own file in the app's song library. While the editor is
+open, keys type into its fields and pedals do nothing, so a stray pedal press can't
+turn the page behind you.
+
+## Importing from lead.md / songs.js (the band's charts)
 
 This repo is private (`oo-eric/rehearsal`, so cloning it, or running
 `git submodule update` in the band repo, needs GitHub access), and the charts still
@@ -57,12 +83,11 @@ python3 build.py --songs ~/charts   # charts somewhere other than ../songs
 gaps between sections). The current list lives in the band repo's `songs/README.md`.
 
 The app keeps its own **song library** (one file per song, `SongStore.swift`), and
-songs are meant to be created and edited there; the in-app editor is next on the
-roadmap. `songs.js` is imported into the library at every launch and reload, matched by
+that's where songs are edited. `songs.js` is imported into the library at every launch and reload, matched by
 slug: new songs are added, changed charts update, and **a song edited or deleted in the
 app is never overwritten by an import**. A song dropped from `songs.js` stays in the
-library. `lead.md` can be imported directly too (`LeadSheet.swift`, the same rules as
-`build.py`, checked against it by the tests). To update charts without rebuilding the app, drop a new `songs.js` into
+library. The app can also read `lead.md` itself (`LeadSheet.swift`, the same rules as
+`build.py`, checked against it by the tests), but there's no Import button for it yet. To update charts without rebuilding the app, drop a new `songs.js` into
 the app's songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad/iPhone: Files app >
 On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
 `charts/songs.js`.

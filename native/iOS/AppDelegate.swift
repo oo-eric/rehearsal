@@ -41,6 +41,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
         // Hardware keys (Bluetooth page-turner pedals, keyboards) are caught app-wide.
         RehearsalApplication.onKey = { [weak core] name, detail in core?.model.key(name, detail: detail) }
+        RehearsalApplication.capturing = { [weak core] in core?.model.editor == nil }
         #if DEBUG
         // Tests: `simctl launch <device> <bundle id> -ooKeys "Enter,],ArrowRight,p"` presses
         // those keys a beat apart after launch.
