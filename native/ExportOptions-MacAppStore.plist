@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac App Store export, used by `./testflight.sh mac`. Manual signing, like the iOS one:
+     the app with the "Apple Distribution" cert and the "OO Rehearsal Mac AppStore" profile
+     (MAC_APP_STORE, created via the API 2026-12-04, expires 2027-08-23), the .pkg with the
+     "Mac Installer Distribution" cert (Keychain name: "3rd Party Mac Developer Installer",
+     expires 2027-12-04). The sandbox entitlements come from the archive
+     (macOS/AppStore.entitlements). -->
+<plist version="1.0"><dict>
+	<key>method</key><string>app-store-connect</string>
+	<key>destination</key><string>upload</string>
+	<key>teamID</key><string>EKNXJ2NR3G</string>
+	<key>signingStyle</key><string>manual</string>
+	<key>signingCertificate</key><string>Apple Distribution</string>
+	<key>installerSigningCertificate</key><string>3rd Party Mac Developer Installer</string>
+	<key>provisioningProfiles</key><dict>
+		<key>online.owneroperators.rehearsal</key><string>e0fc8daf-3558-4561-b30e-8e26af5d0925</string>
+	</dict>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+	<key>uploadSymbols</key><true/>
+</dict></plist>

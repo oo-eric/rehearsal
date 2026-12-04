@@ -65,8 +65,9 @@ Planned work, roughly in order (not built yet):
    (one listing, universal purchase), and `macOS/container-migration.plist` and
    `macOS/AppStore.entitlements` are in place (details in `native/README.md` → Mac App Store
    prep). Never run a sandboxed build on the band computer outside a planned switch: the
-   migration *moves* its songs into the container. Remaining: the store archive/upload,
-   adding macOS to the App Store Connect record, and checking MIDI in the sandbox.
+   migration *moves* its songs into the container. macOS is on the App Store Connect
+   record and `./testflight.sh mac` uploads (first build 2026-12-04). Remaining: checking
+   MIDI in the sandbox, and the store listing.
 5. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
    encryption off ("anything nearby is the band"). That has to change before song data
    travels between devices: a band ID/secret (join by QR or code) and
@@ -115,6 +116,7 @@ From `native/`. Details and install steps are in `native/README.md`.
 ./build.sh ios      # iPad compile check
 ./build-cli.sh      # Mac app without Xcode
 ./testflight.sh     # iPad/iPhone build to TestFlight, from the last commit (never ships songs.js)
+./testflight.sh mac # same for the Mac: sandboxed .pkg (moves the songs on first launch; see native/README.md)
 python3 ../build.py --check   # chart warnings only
 ```
 
