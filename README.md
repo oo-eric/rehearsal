@@ -231,6 +231,11 @@ the pieces fit, and the gotchas that each cost an evening) and in
 - Per-instrument views (bass notes, drum cues)
 - Following along with a recording
 
+## Privacy
+
+OO Rehearsal collects nothing: no accounts, analytics or servers. Details, including exactly
+what linked screens share with nearby devices, are in [`PRIVACY.md`](PRIVACY.md).
+
 ## License
 
 MIT, copyright Rack and Pinecone LLC. Use it, change it, even sell it; just keep the
