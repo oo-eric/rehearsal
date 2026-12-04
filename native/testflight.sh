@@ -30,6 +30,22 @@ git -C "$ROOT" archive HEAD | tar -x -C "$OUT/src"
 
 echo "==> Archiving build $BUILD ($(git rev-parse --short HEAD))"
 cd "$OUT/src/native"
+# Drop the band's song resources (songs.js, midi/) from this copy's project: they aren't
+# in the export, and "optional" in project.yml still leaves a reference Xcode can't copy.
+python3 -I - project.yml <<'PY'
+import sys
+lines, out, skip = open(sys.argv[1]).read().split("\n"), [], None
+for l in lines:
+    ind = len(l) - len(l.lstrip())
+    if skip is not None:
+        if l.strip() and ind > skip and not l.lstrip().startswith("- "): continue
+        skip = None
+    if l.lstrip().startswith("- path: ../charts/songs.js") or l.lstrip().startswith("- path: ../midi"):
+        skip = ind; continue
+    out.append(l)
+open(sys.argv[1], "w").write("\n".join(out))
+PY
+! grep -qE "charts/songs\.js|\.\./midi" project.yml || { echo "ERROR: song resources still in project.yml"; exit 1; }
 xcodegen generate --quiet
 xcodebuild -project OORehearsal.xcodeproj -scheme OORehearsal-iOS -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$OUT/OORehearsal.xcarchive" \
