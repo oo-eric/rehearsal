@@ -23,33 +23,43 @@ For band context (who's who, the songs, the voice), see `../AGENTS.md` and
 ## Direction: a public release
 
 The goal is a version anyone can download. Today a song exists only if someone runs
-`build.py` on a `lead.md` in a private repo, which a public user can't do. Proposed
-work, roughly in order (**none of it decided or built yet**; check with Eric before
-committing to an approach):
+`build.py` on a `lead.md` in a private repo, which a public user can't do.
 
-1. **Swift chart parser.** Port `build.py`'s lead.md parser so the app can import and
-   edit chart text itself. Songs get a UUID (slugs collide across bands), a time
-   signature, and one file per song instead of one `songs.js`.
-2. **Song editor.** Text mode (chart text, live `StageView` preview, inline chart
-   warnings) and a touch grid mode (tap a bar for a chord keyboard, split bars, reorder
-   sections, repeat a section's chords with new lyrics). Both edit the same model.
+**Decided (2026-12-03):**
+
+- **Audience:** bands like OWNER/OPERATORS, on Apple devices only. CloudKit is the sync
+  backend (no server of our own, no accounts beyond iCloud). The web version is retired.
+- **Minimum OS stays macOS 12 / iOS 15**, so the band's iPad 5th gen keeps working. No
+  SwiftData, no `@Observable`, no `CKSyncEngine`, and no iOS 16+ SwiftUI (`NavigationStack`,
+  `NavigationSplitView`, `Grid`, the `Layout` protocol). Use `NavigationView`,
+  `ObservableObject`, and plain `CKDatabase` operations. Check availability before
+  reaching for any API.
+- **All creating and editing happens in the app,** by touch on iPad/iPhone and with the
+  same views plus a keyboard on Mac. Nobody should need a text file, a terminal or
+  `build.py`. The app's own per-song files are the stored format.
+- **lead.md stays as an import** (and `songs.js`, which is what the band has today),
+  at least for now. It isn't the stored or edited format.
+
+Planned work, roughly in order (not built yet):
+
+1. **Song store + lead.md import.** One JSON file per song in the app's container, in
+   the `songs.js` song shape plus a UUID (slugs collide across bands), a time
+   signature, a revision and last-edited-by. Port `build.py`'s parser to Swift for
+   import, with its chart warnings.
+2. **Song editor.** Library (new, import, duplicate, delete), then a song screen:
+   title/key/bpm (with tap tempo)/time signature, sections as cards, bars you tap to
+   set a chord from a chord pad (roots, qualities, slash bass, N.C., and chips for the
+   chords already in this song), split bars, rows as phrases with a lyric field each,
+   reorder sections, and "repeat section" (same chords, new lyrics). Bar numbers are
+   computed, never typed. Undo everywhere. "Play from here" opens the stage at that bar.
 3. **Sync within a band.** First the in-room path over the existing Multipeer link
-   (exchange song revisions on connect), then CloudKit with a shared zone per band for
+   (exchange song revisions on connect), then a CloudKit shared zone per band for
    edits made away from rehearsal. Merge rule: per-song revision, tombstones for
    deletes, newer wins, and concurrent edits keep both copies.
 4. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
    encryption off ("anything nearby is the band"). That has to change before song data
    travels between devices: a band ID/secret (join by QR or code) and
    `encryptionPreference: .required`.
-
-**Decided (2026-12-03):** the audience is bands like OWNER/OPERATORS, on Apple devices
-only for now. So CloudKit is the sync backend (no server of our own, no accounts beyond
-iCloud). The web version is retired, so nothing needs to sync with a browser.
-
-Still open: whether the lead.md text format is the canonical public format, and
-whether to keep the iOS 15 / macOS 12 floor (it keeps the band's iPad 5th gen working
-but rules out `CKSyncEngine` and SwiftData, so CloudKit sync would be hand-rolled on
-plain `CKDatabase` operations).
 
 ## Git and GitHub: always as `oo-eric`
 
