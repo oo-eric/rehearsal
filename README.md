@@ -172,9 +172,10 @@ key.
 
 Open the song list and tap **Import** (⌘I on a Mac). Pick a chart, a song's folder,
 or a whole folder of song folders (`<song>/lead.md`, each with an optional
-`meta.md`). A `songs.js` works too. Songs come in by name, so importing a chart again
-**replaces that song, including any changes you made to it in the app.** The song list
-says what was added and what was replaced, and `K` shows any chart warnings.
+`meta.md`). A `songs.js` works too. Songs are matched by name: new ones are added and
+older imports updated, but **a song you've edited in the app is never replaced.** (One
+you deleted comes back, since you just picked it.) The song list says what was added,
+updated and kept, and `K` shows any chart warnings.
 
 ☞ On iPad, pick the song's folder rather than the `lead.md` inside it. The file
 picker only lets the app read what you picked, so a `meta.md` sitting next to it
@@ -190,9 +191,8 @@ python3 build.py --check               # just the warnings
 
 The app reads `songs.js` at every launch, either the copy built into the app or one
 you drop into its songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad: the Files
-app > On My iPad > OO Rehearsal, then relaunch). That one is gentler: new songs are
-added and changed ones updated, but **a song you've edited or deleted in the app is
-never overwritten.**
+app > On My iPad > OO Rehearsal, then relaunch). It follows the same rules, except a
+song you deleted in the app stays deleted.
 
 ☞ Got a recorded bass part? Save it as `midi/<song>-bass.mid` and the bass plays that
 instead of root notes. See [`native/README.md`](native/README.md#played-parts-midi).

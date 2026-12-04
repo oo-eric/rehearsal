@@ -173,8 +173,11 @@ final class SongStore {
         /// For the automatic songs.js import at launch: add new songs, update songs
         /// that only ever came from an import, leave edited and deleted songs alone.
         case keepEdits
-        /// For an import the user asked for: replace matching songs, edited or not, and
-        /// bring deleted ones back.
+        /// For the Import button: like keepEdits (an edited song is never replaced), but
+        /// a song deleted in the app comes back, since the user just picked it.
+        case keepEditsRestoreDeleted
+        /// Replace matching songs, edited or not, and bring deleted ones back. Not used
+        /// by the app today; for a future "replace my edits" choice.
         case replace
     }
 
@@ -213,7 +216,7 @@ final class SongStore {
             }
             if old.deleted && policy == .keepEdits { report.keptDeleted.append(old.title); continue }
             if !old.deleted && old.sameChart(as: new) { report.unchanged.append(old.title); continue }
-            if old.editedInApp && !old.deleted && policy == .keepEdits { report.keptEdited.append(old.title); continue }
+            if old.editedInApp && !old.deleted && policy != .replace { report.keptEdited.append(old.title); continue }
             var d = old
             d.title = new.title
             d.bpm = new.bpm

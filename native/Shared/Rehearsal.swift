@@ -637,9 +637,9 @@ final class Rehearsal: ObservableObject {
         importing = true
     }
 
-    /// The picked files and folders: read them, add or replace the matching songs
-    /// (the user asked for this import, so it replaces songs edited in the app too),
-    /// then show the song list with what happened.
+    /// The picked files and folders: read them, add new songs, update ones that only
+    /// ever came from an import, keep songs edited in the app (the report names them),
+    /// bring back deleted ones, then show the song list with what happened.
     func importFiles(_ urls: [URL]) {
         let read = SongStore.readImports(urls)
         for n in read.notes { note("import", n) }
@@ -650,7 +650,7 @@ final class Rehearsal: ObservableObject {
             let store = makeStore()
             store.load()
             do {
-                let report = try store.importSongs(read.docs, policy: .replace)
+                let report = try store.importSongs(read.docs, policy: .keepEditsRestoreDeleted)
                 summary = "Imported: " + report.summary
                 if !read.notes.isEmpty { summary += " · \(read.notes.count) chart warning\(read.notes.count == 1 ? "" : "s") (K shows them)" }
                 let first = report.added.first ?? report.updated.first

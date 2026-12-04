@@ -215,14 +215,21 @@ func runEditorTests(here: URL) {
     check(app3.songs.map(\.slug) == ["glass-hour", "night-drive"] && app3.song?.slug == "glass-hour" && app3.pickerOpen,
           "imported songs replace the demo, and the song list opens on the first")
     check(app3.importNote == "Imported: 2 added", "the song list says what happened (\(app3.importNote ?? "nil"))")
-    // An explicit import replaces an in-app edit (keepEdits is only for the launch import).
+    // Importing again never replaces an in-app edit, but does bring back a deleted song.
     app3.editSong(app3.songs.first { $0.slug == "night-drive" })
     app3.editor!.setBpm(90)
     let r3 = app3.editor!.save()!
     app3.closeEditor(saved: r3.slug, row: r3.row)
-    app3.importFiles([imp.appendingPathComponent("songs/night-drive")])
-    check(app3.songs.first { $0.slug == "night-drive" }?.bpm == 128 && app3.importNote == "Imported: 1 updated",
-          "importing a song again replaces the in-app version (\(app3.importNote ?? "nil"))")
+    app3.importFiles([imp.appendingPathComponent("songs")])
+    check(app3.songs.first { $0.slug == "night-drive" }?.bpm == 90
+          && app3.importNote == "Imported: 1 kept (edited in the app: Night Drive)",
+          "importing again keeps the in-app edit and says so (\(app3.importNote ?? "nil"))")
+    app3.editSong(app3.songs.first { $0.slug == "glass-hour" })
+    _ = app3.editor!.requestDelete(); _ = app3.editor!.requestDelete()
+    app3.closeEditor(deleted: true)
+    app3.importFiles([imp.appendingPathComponent("songs/glass-hour")])
+    check(app3.songs.contains { $0.slug == "glass-hour" } && app3.importNote == "Imported: 1 updated",
+          "importing a deleted song brings it back (\(app3.importNote ?? "nil"))")
     app3.importFiles([imp.appendingPathComponent("loose/todo.md")])
     check(app3.songs.count == 2 && app3.importNote?.hasPrefix("Nothing to import") == true, "a file with no chart changes nothing")
 
