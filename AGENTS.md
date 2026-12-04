@@ -127,7 +127,9 @@ need to scan again.
 **Privacy policy consequence:** the developer collects nothing and runs no servers. Songs
 live on the device and, for a shared band, in the members' own iCloud (Apple's service;
 the developer can't read it). The in-room link is encrypted and only connects to the
-band's own devices. Keep the policy in step with this section.
+band's own devices. The policy is `PRIVACY.md` (also TestFlight's privacy URL). **Update it in
+the same change** whenever anything the app stores or sends changes: pairing, sync, iCloud,
+or anything new on the wire. Today it says the link is unencrypted and open to any copy.
 
 ## Git and GitHub: always as `oo-eric`
 
