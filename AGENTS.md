@@ -69,8 +69,9 @@ Planned work, roughly in order (not built yet):
   git config). Don't change it or commit as another identity.
 - `origin` is `git@github-owneroperators:oo-eric/rehearsal.git`. That SSH host alias
   uses oo-eric's key. Push over it; don't swap in an https or plain `github.com` URL.
-- The `gh` CLI's **active account is `eaglstun`, not `oo-eric`**, so plain `gh` calls
-  fail with "Could not resolve to a Repository" (the repo is private). Pass oo-eric's
+- The `gh` CLI on Eric's machine is logged into more than one account, and the active
+  one **isn't `oo-eric`**, so plain `gh` calls can act as the wrong account (or fail
+  with "Could not resolve to a Repository" while the repo is private). Pass oo-eric's
   token per command, and don't switch the global active account:
 
   ```bash
