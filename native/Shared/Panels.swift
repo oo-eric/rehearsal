@@ -180,7 +180,11 @@ struct PickerPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelTitle(text: "Songs", m: m)
+            HStack(alignment: .firstTextBaseline) {
+                PanelTitle(text: "Songs", m: m)
+                Spacer()
+                Pill("+ New song", on: true) { model.editSong(nil) }
+            }
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
                     ForEach(Array(model.songs.enumerated()), id: \.offset) { i, s in
@@ -191,6 +195,7 @@ struct PickerPanel: View {
                             Text([s.key, "\(s.bpm) bpm"].filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(Theme.sans(m.vh(3.2) * 0.7))
                                 .foregroundColor(sel ? Theme.hotInk : Theme.dim)
+                            Pill("Edit") { model.editSong(s) }
                         }
                         .foregroundColor(sel ? Theme.hotInk : Theme.ink)
                         .padding(.vertical, m.vh(1.2)).padding(.horizontal, m.vw(1.2))
@@ -203,7 +208,7 @@ struct PickerPanel: View {
                 .onAppear { proxy.scrollTo(model.pickSel) }
                 .onChange(of: model.pickSel) { proxy.scrollTo($0) }
             }
-            Tip(text: "↑ ↓ to choose · Enter to open · F fullscreen", m: m)
+            Tip(text: "↑ ↓ to choose · Enter to open · F fullscreen · ⌘N new song · ⌘E edit this one", m: m)
         }
     }
 }

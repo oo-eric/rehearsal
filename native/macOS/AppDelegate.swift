@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Every key goes to the rehearsal (pedals, clickers, the keyboard). Cmd/Ctrl/Option
         // combos are left to the menus (Cmd-Q, Cmd-R, Ctrl-Cmd-F).
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak model] e in
-            guard let model = model else { return e }
+            guard let model = model, model.editor == nil else { return e }   // editing: keys go to the fields
             if !e.modifierFlags.intersection([.command, .control, .option]).isEmpty { return e }
             model.key(Self.webName(e), detail: "keyCode \(e.keyCode)", isRepeat: e.isARepeat)
             return nil
@@ -64,6 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     ///   snap:<path>    write the window's content to a PNG
     ///   size:<w>x<h>   resize the window
     ///   audio:<path>   write the audio engine's render position to a file
+    ///   edit:new       open the song editor on a new song (edit:current: this song)
+    ///   select:<s>.<r>.<b>  in the editor, select section s, row r, bar b
+    ///   editor:close   close the editor without saving
     private func listenForTestCommands() {
         DistributedNotificationCenter.default().addObserver(forName: .init("oo.rehearsal.test"), object: nil,
                                                             queue: .main) { [weak self] n in
@@ -73,6 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             switch verb {
             case "key": self.core.model.key(arg, detail: "test")
             case "tap": self.core.model.pointer(x: Double(arg) ?? 0.9)
+            case "edit": self.core.model.editSong(arg == "new" ? nil : self.core.model.song)
+            case "select":
+                let p = arg.split(separator: ".").compactMap { Int($0) }
+                if p.count == 3 { self.core.model.editor?.select(p[0], p[1], p[2]) }
+            case "editor": self.core.model.closeEditor()
             case "size":
                 let p = arg.split(separator: "x").compactMap { Double($0) }
                 if p.count == 2 { self.window.setContentSize(NSSize(width: p[0], height: p[1])) }
@@ -114,6 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: menu
 
     @objc private func reload(_ sender: Any?) { core.model.reloadSongs() }
+    @objc private func newSong(_ sender: Any?) { core.model.editSong(nil) }
+    @objc private func editSong(_ sender: Any?) { core.model.editSong(core.model.song) }
 
     @objc private func showSongsFolder(_ sender: Any?) {
         NSWorkspace.shared.activateFileViewerSelecting([SongLibrary.userSongsFolder()])
@@ -131,6 +141,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit \(name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
+
+        // Standard Edit menu: without it, Cmd-C/V/X/A/Z do nothing in the editor's text fields.
+        let editItem = NSMenuItem(); main.addItem(editItem)
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+
+        let songItem = NSMenuItem(); main.addItem(songItem)
+        let songMenu = NSMenu(title: "Song")
+        songMenu.addItem(withTitle: "New Song", action: #selector(newSong(_:)), keyEquivalent: "n").target = self
+        songMenu.addItem(withTitle: "Edit Song", action: #selector(editSong(_:)), keyEquivalent: "e").target = self
+        songItem.submenu = songMenu
 
         let viewItem = NSMenuItem(); main.addItem(viewItem)
         let viewMenu = NSMenu(title: "View")

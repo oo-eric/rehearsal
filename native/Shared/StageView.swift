@@ -6,6 +6,14 @@ struct StageView: View {
     @ObservedObject var model: Rehearsal
 
     var body: some View {
+        if let ed = model.editor {
+            EditorView(model: model, ed: ed)
+        } else {
+            stage
+        }
+    }
+
+    private var stage: some View {
         GeometryReader { geo in
             let m = Metrics(w: geo.size.width, h: geo.size.height)
             ZStack {

@@ -86,9 +86,11 @@ these. Chart-only changes don't need any of this: drop a new `songs.js` in (see 
 - **Mac:** View > **Show Songs Folder**, drop in a new `songs.js`, then View > Reload Songs (⌘R).
 - **iPad:** Files app > On My iPad > **OO Rehearsal**, drop in `songs.js`, relaunch the app.
 
-A `songs.js` there wins over the one built into the app. The pedal-setup panel (K)
-says which one loaded. The app reads the JSON inside `songs.js` directly
-(`Song.swift`), so it's the same file `build.py` writes.
+A `songs.js` there wins over the one built into the app. Either way it's *imported*
+into the app's song library (only songs whose chart changed are rewritten, and songs
+edited or deleted in the app are left alone). The pedal-setup panel (K) says what the
+import did. The library lives in `Song Library/` (Mac: inside the songs folder; iOS: the
+app's private Application Support, not shown in Files), one `<id>.json` per song.
 
 ## Played parts (MIDI)
 
@@ -153,7 +155,18 @@ Rehearsal --@Published--> StageView / Panels (SwiftUI)
   `NSLocalNetworkUsageDescription` + `NSBonjourServices` (`_oo-rehearsal._tcp/_udp`) in
   `project.yml`, or discovery silently finds nobody.
 - `Shared/Config.swift`: key, pedal and MIDI bindings; count-in, chord volume.
-- `Shared/Song.swift`: reads `songs.js`, flattens sections -> rows -> bars.
+- `Shared/Song.swift`: the chart model (sections -> rows -> bars, flattened for
+  navigation) and `SongLibrary`, which loads the library and imports `songs.js` into it.
+- `Shared/SongStore.swift`: `SongDoc` (a song as stored: chart + id, revision, last
+  edited by, tombstone) and `SongStore` (the folder of `<id>.json` files; save, delete,
+  and imports that never overwrite an in-app edit).
+- `Shared/SongEditor.swift`: the song editor's model (a draft `SongDoc`, the selected
+  bar, chord-pad logic, undo, save rules). `Shared/EditorView.swift` draws it full
+  screen in place of the stage. While it's open, `RehearsalApplication.capturing`
+  (iOS) and the Mac key monitor let keys through to its text fields.
+- `Shared/LeadSheet.swift`: lead.md -> `SongDoc`, ported rule for rule from
+  `build.py`. `Tests/StoreTests.swift` checks it against `build.py`'s output for every
+  real chart when the band repo's `songs/` is there.
 - `Shared/AppCore.swift`: builds the pieces and wires them together.
 - `iOS/AppDelegate.swift`: scene lifecycle, full screen, idle timer off, audio session
   `.playback` (so the silent switch doesn't mute the click).

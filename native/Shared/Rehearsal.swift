@@ -38,6 +38,9 @@ final class Rehearsal: ObservableObject {
     @Published private(set) var peerNames: [String] = []
     @Published private(set) var linkEnabled = true
     @Published private(set) var songsSource = ""
+    /// The song editor, when open. It takes the whole screen, and keys, pedals and taps
+    /// leave the rehearsal alone while it's up (keys go to its text fields instead).
+    @Published private(set) var editor: SongEditor?
 
     struct Loop: Equatable {
         let from: Int, to: Int
@@ -58,6 +61,9 @@ final class Rehearsal: ObservableObject {
     // MARK: collaborators
 
     var onFullscreen: (() -> Void)?
+    /// Where songs come from and are saved. Tests point these at a temp folder.
+    var loadLibrary: () -> (songs: [Song], source: String) = { SongLibrary.load() }
+    var makeStore: () -> SongStore = { SongStore() }
     var onMidiStatus: (() -> [String])?
     let synth: Synth?
     let sync: Sync?
@@ -100,7 +106,7 @@ final class Rehearsal: ObservableObject {
 
     /// Load the songs and open where this device left off. Tests pass their own songs.
     func boot(_ library: (songs: [Song], source: String)? = nil) {
-        let lib = library ?? SongLibrary.load()
+        let lib = library ?? loadLibrary()
         songs = lib.songs
         songsSource = lib.source
         note("app", "Songs loaded from \(lib.source)")
@@ -116,7 +122,7 @@ final class Rehearsal: ObservableObject {
     /// Re-read songs.js (Mac: View > Reload Songs) and stay on the same spot.
     func reloadSongs() {
         let slug = song?.slug, r = row
-        let lib = SongLibrary.load()
+        let lib = loadLibrary()
         songs = lib.songs
         songsSource = lib.source
         note("app", "Songs loaded from \(lib.source)")
@@ -606,6 +612,28 @@ final class Rehearsal: ObservableObject {
     func closePicker() { if song != nil { pickerOpen = false } }
     func pick(_ i: Int) { if songs.indices.contains(i) { openSong(songs[i].slug, row: 0) } }
 
+    // MARK: song editor
+
+    /// Open the editor on a song, or on a new one (nil).
+    func editSong(_ s: Song?) {
+        guard editor == nil else { return }
+        tempoStop()
+        share()
+        pickerOpen = false
+        tempoOpen = false
+        learnOpen = false
+        editor = SongEditor(song: s, store: makeStore())
+    }
+
+    /// Close the editor. After a save, reload and open the saved song at `row`; after a
+    /// delete, reload and show the song list.
+    func closeEditor(saved slug: String? = nil, row r: Int = 0, deleted: Bool = false) {
+        editor = nil
+        guard slug != nil || deleted else { return }
+        reloadSongs()
+        if let s = slug { openSong(s, row: r) } else if !songs.isEmpty { openPicker() }
+    }
+
     // MARK: panels
 
     func toggleTempoPanel() { tempoOpen.toggle() }
@@ -627,6 +655,7 @@ final class Rehearsal: ObservableObject {
     /// Returns true if the key did something (so the Mac doesn't beep).
     @discardableResult
     func key(_ name: String, detail: String, isRepeat: Bool = false) -> Bool {
+        if editor != nil { return false }     // typing goes to the editor's fields
         wake()
         // keys that only mean something inside an overlay
         if learnOpen && name == "m" { midiStatus() }
@@ -653,7 +682,7 @@ final class Rehearsal: ObservableObject {
         if page { turnPage(delta) } else { scrollPage(delta) }
     }
 
-    private var anyOverlay: Bool { tempoOpen || pickerOpen || learnOpen }
+    private var anyOverlay: Bool { tempoOpen || pickerOpen || learnOpen || editor != nil }
 
     private func stepLine(_ delta: Int) {
         if delta < 0 { backLine() } else { goRow(row + delta) }
@@ -699,6 +728,7 @@ final class Rehearsal: ObservableObject {
     }
 
     func fire(_ action: Action) {
+        if editor != nil { return }            // pedals and MIDI leave the stage alone while editing
         if learnOpen { if action == .learn { toggleLearn() }; return }   // learn panel swallows input
         if pickerOpen {
             switch action {

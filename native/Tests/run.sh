@@ -4,5 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/tests
-swiftc -O -o build/tests/rehearsal-tests Shared/*.swift Tests/main.swift
+swiftc -O -o build/tests/rehearsal-tests Shared/*.swift Tests/*.swift
 build/tests/rehearsal-tests "$PWD"
