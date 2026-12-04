@@ -1,0 +1,110 @@
+# OO Rehearsal: agent instructions
+
+The starting point for any agent working in this repo. Read it first, then the README
+for the directory you're working in: `README.md` (the app, songs, modes, linked
+screens) and `native/README.md` (build, install, architecture, gotchas). Those READMEs
+are the canonical detail. This file covers how to work here and where the project is
+heading.
+
+## What this is
+
+A native SwiftUI app for Mac, iPad and iPhone (macOS 12+ / iOS 15+). It shows a song's
+current section, chord bars and lyric line big enough to read across a rehearsal room,
+with a tempo timeline, click, chord/bass playback, and nearby devices linked over
+MultipeerConnectivity so every screen stays on the same bar. `app/` is the older web
+version, frozen; new features go in Swift only.
+
+It was built for the band OWNER/OPERATORS. The repo is a **git submodule** of the band
+repo (`../`, at `rehearsal/`), and `build.py` reads charts from `../songs/<slug>/lead.md`.
+For band context (who's who, the songs, the voice), see `../AGENTS.md` and
+`../songs/README.md`. You rarely need it for app work.
+
+## Direction: a public release
+
+The goal is a version anyone can download. Today a song exists only if someone runs
+`build.py` on a `lead.md` in a private repo, which a public user can't do. Proposed
+work, roughly in order (**none of it decided or built yet**; check with Eric before
+committing to an approach):
+
+1. **Swift chart parser.** Port `build.py`'s lead.md parser so the app can import and
+   edit chart text itself. Songs get a UUID (slugs collide across bands), a time
+   signature, and one file per song instead of one `songs.js`.
+2. **Song editor.** Text mode (chart text, live `StageView` preview, inline chart
+   warnings) and a touch grid mode (tap a bar for a chord keyboard, split bars, reorder
+   sections, repeat a section's chords with new lyrics). Both edit the same model.
+3. **Sync within a band.** First the in-room path over the existing Multipeer link
+   (exchange song revisions on connect), then CloudKit with a shared zone per band for
+   edits made away from rehearsal. Merge rule: per-song revision, tombstones for
+   deletes, newer wins, and concurrent edits keep both copies.
+4. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
+   encryption off ("anything nearby is the band"). That has to change before song data
+   travels between devices: a band ID/secret (join by QR or code) and
+   `encryptionPreference: .required`.
+
+**Decided (2026-12-03):** the audience is bands like OWNER/OPERATORS, on Apple devices
+only for now. So CloudKit is the sync backend (no server of our own, no accounts beyond
+iCloud), and the web version (`app/`) gets no sync or editing: it stays frozen.
+
+Still open: whether the lead.md text format is the canonical public format, and
+whether to keep the iOS 15 / macOS 12 floor (it keeps the band's iPad 5th gen working
+but rules out `CKSyncEngine` and SwiftData, so CloudKit sync would be hand-rolled on
+plain `CKDatabase` operations).
+
+## Git and GitHub: always as `oo-eric`
+
+- Commits are authored `oo-eric <eric@owneroperators.online>` (set in this repo's
+  git config). Don't change it or commit as another identity.
+- `origin` is `git@github-owneroperators:oo-eric/rehearsal.git`. That SSH host alias
+  uses oo-eric's key. Push over it; don't swap in an https or plain `github.com` URL.
+- The `gh` CLI's **active account is `eaglstun`, not `oo-eric`**, so plain `gh` calls
+  fail with "Could not resolve to a Repository" (the repo is private). Pass oo-eric's
+  token per command, and don't switch the global active account:
+
+  ```bash
+  GH_TOKEN=$(gh auth token --user oo-eric) gh pr create ...
+  ```
+
+- `main` is the default branch. Branch for multi-commit work; small doc fixes can go
+  straight to `main` when Eric asks for a push.
+- After pushing, the band repo's submodule pointer is stale until someone commits it
+  there (`cd .. && git add rehearsal`). That's a separate repo with its own
+  instructions. Mention it rather than doing it unasked.
+
+## Private by design: never commit songs
+
+Lyrics and played parts of unreleased songs stay out of git. `app/songs.js` (generated)
+and `midi/` are gitignored. Don't un-ignore them, force-add them, paste chart lyrics
+into tests, docs or commit messages, or publish them anywhere. `app/songs.example.js`
+(a demo 12-bar blues) is the only song that belongs in the repo. Test fixtures use
+made-up charts.
+
+After rebuilding `songs.js`, Eric also keeps a copy in iCloud at
+`OWNER OPERATORS/rehearsal` for the band devices.
+
+## Build and test
+
+From `native/`. Details and install steps are in `native/README.md`.
+
+```bash
+./Tests/run.sh      # command-line tests (Command Line Tools only). Run before committing Swift.
+./build.sh          # Mac app, universal (Intel slice required: the band computer is an Intel Mac)
+./build.sh ios      # iPad compile check
+./build-cli.sh      # Mac app without Xcode
+python3 ../build.py --check   # chart warnings only
+```
+
+`project.yml` is the source of truth; the `.xcodeproj` is generated (`xcodegen`) and
+gitignored. Read the gotchas in `native/README.md` before touching build scripts,
+`@State`, the scene lifecycle, or `PeerLink`. Each one cost a real debugging session.
+
+## Working agreements
+
+- **Update the README for any behavior you change.** Keys, modes, file locations and
+  device support are documented for the band, not just for agents.
+- **Keep the old link working.** The sync message JSON is shared with the web-view
+  build. Change it deliberately, with a version bump in `PeerLink.protocolVersion`.
+- **Test on the oldest target.** macOS 12 and iPadOS 15/16 APIs only, unless the
+  minimum OS changes (an open question above). Check availability before using a new API.
+- **Prefer editing existing files over adding new ones.** When a file grows long, split
+  it into a folder with its own README instead of appending.
+- Pre-existing uncommitted changes are Eric's. Leave unrelated edits alone.
