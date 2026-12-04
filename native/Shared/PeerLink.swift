@@ -126,7 +126,8 @@ final class PeerLink: NSObject, PeerTransport, MCSessionDelegate, MCNearbyServic
 
     // MARK: names
 
-    private static func deviceName() -> String {
+    /// This device's name, for peers and for "last edited by" on songs.
+    static func deviceName() -> String {
         #if os(iOS)
         return UIDevice.current.name          // "iPad" / "iPhone" on iOS 16+ without an entitlement
         #else

@@ -16,7 +16,10 @@ rehearsal/
       ChordTheory.swift chord symbol -> notes
       Sync.swift        linked screens: clock offsets + messages; PeerLink.swift: the wire
       Config.swift      key/pedal/MIDI bindings (the file a bandmate might edit)
-      Song.swift        reads songs.js; AppCore.swift wires it all together
+      Song.swift        the chart model; loads the library (importing songs.js into it)
+      SongStore.swift   the song library: one file per song, imports that keep edits
+      LeadSheet.swift   lead.md import (build.py's parser, ported)
+      AppCore.swift     wires it all together
     Tests/          command-line tests: chords, synth, timeline, sync (./Tests/run.sh)
   charts/
     songs.js        GENERATED from the charts. Gitignored: the lyrics stay private.
@@ -53,8 +56,13 @@ python3 build.py --songs ~/charts   # charts somewhere other than ../songs
 `build.py` prints chart warnings (bar counts that don't match the section heading,
 gaps between sections). The current list lives in the band repo's `songs/README.md`.
 
-The app reads `songs.js` as is (the JSON inside it), so the file the band passes around
-didn't change. To update charts without rebuilding the app, drop a new `songs.js` into
+The app keeps its own **song library** (one file per song, `SongStore.swift`), and
+songs are meant to be created and edited there; the in-app editor is next on the
+roadmap. `songs.js` is imported into the library at every launch and reload, matched by
+slug: new songs are added, changed charts update, and **a song edited or deleted in the
+app is never overwritten by an import**. A song dropped from `songs.js` stays in the
+library. `lead.md` can be imported directly too (`LeadSheet.swift`, the same rules as
+`build.py`, checked against it by the tests). To update charts without rebuilding the app, drop a new `songs.js` into
 the app's songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad/iPhone: Files app >
 On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
 `charts/songs.js`.

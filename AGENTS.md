@@ -42,10 +42,11 @@ The goal is a version anyone can download. Today a song exists only if someone r
 
 Planned work, roughly in order (not built yet):
 
-1. **Song store + lead.md import.** One JSON file per song in the app's container, in
-   the `songs.js` song shape plus a UUID (slugs collide across bands), a time
-   signature, a revision and last-edited-by. Port `build.py`'s parser to Swift for
-   import, with its chart warnings.
+1. **Song store + lead.md import. Done** (`SongStore.swift`, `LeadSheet.swift`,
+   `Tests/StoreTests.swift`). Once a song is in the app, the app is its source: a
+   `songs.js` import never overwrites a song edited or deleted in the app
+   (`ImportPolicy.keepEdits`); `.replace` is for an import the user explicitly asks
+   for. No UI for lead.md import yet: that comes with the editor.
 2. **Song editor.** Library (new, import, duplicate, delete), then a song screen:
    title/key/bpm (with tap tempo)/time signature, sections as cards, bars you tap to
    set a chord from a chord pad (roots, qualities, slash bass, N.C., and chips for the
