@@ -98,6 +98,9 @@ targets:
       path: macOS/Info.plist
       properties:
         CFBundleDisplayName: OO Rehearsal
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # else XcodeGen writes a literal 1.0
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)         # testflight.sh mac sets a timestamp
+        ITSAppUsesNonExemptEncryption: false   # only Apple's OS encryption (Multipeer): exempt
         LSApplicationCategoryType: public.app-category.music
         NSHumanReadableCopyright: OWNER / OPERATORS
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"

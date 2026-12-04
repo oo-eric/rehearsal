@@ -20,6 +20,7 @@ cd "$(dirname "$0")"
 SDK=$(xcrun --show-sdk-path)
 DEPLOY=12.0                                   # matches project.yml deploymentTarget.macOS
 NAME="OO Rehearsal"
+VERSION=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' project.yml)   # from project.yml
 BUNDLE_ID=online.owneroperators.rehearsal     # matches project.yml (shared with iOS since 2026-12-04)
 OUT=build/cli
 APP="$OUT/$NAME.app"
@@ -52,6 +53,8 @@ sed -e 's/$(DEVELOPMENT_LANGUAGE)/en/g' \
     -e "s/\$(PRODUCT_NAME)/$NAME/g" \
     -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/g" \
     -e "s/\$(MACOSX_DEPLOYMENT_TARGET)/$DEPLOY/g" \
+    -e "s/\$(MARKETING_VERSION)/$VERSION/g" \
+    -e "s/\$(CURRENT_PROJECT_VERSION)/$(date +%Y%m%d%H%M)/g" \
     macOS/Info.plist > "$APP/Contents/Info.plist"
 # Keys Xcode would add from project.yml / the asset catalog.
 plutil -insert CFBundleIconFile -string AppIcon "$APP/Contents/Info.plist"
