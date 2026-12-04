@@ -58,9 +58,10 @@ Planned work, roughly in order (not built yet):
    unsaved changes), a Tap button by the tempo (`TapTempo` in `Clock.swift`, shared
    with the stage's `T`), and Import. Not built yet: PDF export for printing.
 3. **Sync within a band.** First the in-room path over the existing Multipeer link
-   (exchange song revisions on connect), then a CloudKit shared zone per band for
+   (exchange song revisions on connect), then the band's CloudKit shared zone for
    edits made away from rehearsal. Merge rule: per-song revision, tombstones for
-   deletes, newer wins, and concurrent edits keep both copies.
+   deletes, newer wins, and concurrent edits keep both copies. Design: **Bands,
+   accounts and linking** below. Song data must not travel until step 5's pairing is in.
 4. **Mac App Store.** Groundwork done 2026-12-04: the Mac app shares the iOS bundle ID
    (one listing, universal purchase), and `macOS/container-migration.plist` and
    `macOS/AppStore.entitlements` are in place (details in `native/README.md` → Mac App Store
@@ -70,8 +71,63 @@ Planned work, roughly in order (not built yet):
    MIDI in the sandbox, and the store listing.
 5. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
    encryption off ("anything nearby is the band"). That has to change before song data
-   travels between devices: a band ID/secret (join by QR or code) and
-   `encryptionPreference: .required`.
+   travels between devices. Design: **Bands, accounts and linking** below. Build the
+   pairing half of it before sync sends any songs.
+
+## Bands, accounts and linking (decided 2026-12-04)
+
+The plan for steps 3 and 5. Not built yet.
+
+**No app accounts.** Nobody signs up or logs in. A person's identity for sync is the Apple
+ID their device already uses for iCloud. There's no user database, no password reset, and
+no server of ours. The privacy policy depends on this staying true: the developer never
+receives user data.
+
+**A band is a shared CloudKit zone.** One member creates the band. It's a record zone in
+their private database with a zone-wide `CKShare` (`CKShare(recordZoneID:)`, iOS 15 /
+macOS 12, exactly the floor). They invite the others with Apple's share sheet
+(`UICloudSharingController`, a link sent in Messages). Members reach it through their
+shared database and can read and write. Check how creating and accepting invites works on
+macOS 12 before relying on it there. Plan for invites to go out from iPad/iPhone, with
+Macs accepting (`application(_:userDidAcceptCloudKitShareWith:)`).
+
+- **Owner:** whoever creates the band (Eric, for OWNER/OPERATORS). The data lives in their
+  iCloud. If they leave, ownership has to be handed over or the band goes with them.
+- **Everyone edits.** Only the owner removes people. The keep-both-copies merge rule
+  covers simultaneous edits.
+- **Songs belong to the band.** No personal song space for now. A private "My songs" zone
+  can come later if someone asks.
+- **One band per person for now.** The model allows several (one zone each), so don't
+  hard-code a single band into the storage layer, but the UI starts with one.
+
+**The band key secures the in-room link.** The band's zone holds a random secret (32
+bytes) and a band ID, so every member device gets them through iCloud.
+
+- **Discovery:** advertise a hash of the band ID in Multipeer `discoveryInfo` and only
+  invite or accept peers with the same hash. Another band's devices never appear.
+- **Encryption:** `MCSession(... encryptionPreference: .required)`.
+- **Authentication:** Multipeer encryption doesn't prove who's on the other end
+  (`securityIdentity` is nil). Before trusting any message, peers run a challenge-response
+  (HMAC-SHA256 over a random nonce, using the band key, via CryptoKit). Drop peers that
+  fail it.
+- **Protocol:** this changes the wire protocol. Bump `PeerLink.protocolVersion`. Old
+  builds can't join a paired band, and that's intended.
+
+**Joining without iCloud** (a borrowed iPad, the rehearsal-space Mac): an existing member
+shows a QR code, or a short typed code, carrying the band ID and key. Scanning it in the
+room joins the in-room link, and that device gets songs from nearby members over Multipeer.
+No CloudKit for it. Showing the code is enough; scanning needs a camera (and the camera
+entitlement on a sandboxed Mac).
+
+**Removing someone:** the owner removes them from the `CKShare` and the app **rotates the
+band key** (new secret in the zone). Their devices, and any QR-joined devices, then fail
+the challenge. Members' devices pick up the new key through iCloud. QR-joined devices
+need to scan again.
+
+**Privacy policy consequence:** the developer collects nothing and runs no servers. Songs
+live on the device and, for a shared band, in the members' own iCloud (Apple's service;
+the developer can't read it). The in-room link is encrypted and only connects to the
+band's own devices. Keep the policy in step with this section.
 
 ## Git and GitHub: always as `oo-eric`
 
