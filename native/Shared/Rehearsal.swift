@@ -95,9 +95,25 @@ final class Rehearsal: ObservableObject {
 
         static let key = "oo-rehearsal-v1"
         static func load() -> Saved {
+            carryOverMacSettings()
             guard let d = UserDefaults.standard.data(forKey: key),
                   let s = try? JSONDecoder().decode(Saved.self, from: d) else { return Saved() }
             return s
+        }
+
+        /// Until 2026-12-04 the Mac app's bundle ID was `online.owneroperators.rehearsal.mac`,
+        /// so its settings (tempos, last song) live under that name. Copy them over once.
+        /// Sandboxed, container-migration.plist has already moved that file into the
+        /// container, where the suite still finds it.
+        private static func carryOverMacSettings() {
+            #if os(macOS)
+            let std = UserDefaults.standard
+            guard Bundle.main.bundleIdentifier == "online.owneroperators.rehearsal",  // the app, not tests
+                  std.data(forKey: key) == nil,
+                  let old = UserDefaults(suiteName: "online.owneroperators.rehearsal.mac")?.data(forKey: key)
+            else { return }
+            std.set(old, forKey: key)
+            #endif
         }
         func store() {
             if let d = try? JSONEncoder().encode(self) { UserDefaults.standard.set(d, forKey: Saved.key) }

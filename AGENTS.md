@@ -61,7 +61,13 @@ Planned work, roughly in order (not built yet):
    (exchange song revisions on connect), then a CloudKit shared zone per band for
    edits made away from rehearsal. Merge rule: per-song revision, tombstones for
    deletes, newer wins, and concurrent edits keep both copies.
-4. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
+4. **Mac App Store.** Groundwork done 2026-12-04: the Mac app shares the iOS bundle ID
+   (one listing, universal purchase), and `macOS/container-migration.plist` and
+   `macOS/AppStore.entitlements` are in place (details in `native/README.md` → Mac App Store
+   prep). Never run a sandboxed build on the band computer outside a planned switch: the
+   migration *moves* its songs into the container. Remaining: the store archive/upload,
+   adding macOS to the App Store Connect record, and checking MIDI in the sandbox.
+5. **Band pairing + encryption.** `PeerLink` currently accepts _any_ nearby device with
    encryption off ("anything nearby is the band"). That has to change before song data
    travels between devices: a band ID/secret (join by QR or code) and
    `encryptionPreference: .required`.

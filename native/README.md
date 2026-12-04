@@ -118,6 +118,34 @@ in the app. Chart warnings go to the K panel. On iPad, pick the
 song's folder rather than its `lead.md` if it has a `meta.md`: the file picker only
 lets the app read what you picked.
 
+## Mac App Store prep (sandbox)
+
+Not shipped yet, but the groundwork is in:
+
+- **One bundle ID for Mac and iOS:** `online.owneroperators.rehearsal` (the Mac app was
+  `….rehearsal.mac` until 2026-12-04). That gives one App Store listing, universal purchase
+  and, later, one CloudKit container. A bundle ID can't change once an app ships.
+- **Settings follow the rename.** On first launch, `Rehearsal.Saved` copies the old
+  `….rehearsal.mac` preferences (last song, sounds, per-song tempos) to the new ID. It's a
+  copy; the old file stays.
+- **`macOS/container-migration.plist`** ships in every Mac build. It only does something in
+  a *sandboxed* build: on first launch, macOS **moves** `~/Library/Application Support/OO
+  Rehearsal/` (songs.js drop-in, `midi/`, the Song Library) and both preference files into
+  the app's container (`~/Library/Containers/online.owneroperators.rehearsal/`). Without
+  it, the store version would open on the demo song. Tested 2026-12-04 with a copy under
+  a throwaway bundle ID and fake data.
+- **`macOS/AppStore.entitlements`:** the sandbox plus network (linked screens, network
+  MIDI) and read access to files the user picks (Import). `SANDBOX=1 ./build-cli.sh` signs
+  with it.
+
+**Don't run a sandboxed build on the band computer by accident.** The migration is a one-time
+*move*: afterwards an ordinary (unsandboxed) build finds an empty library. Test sandboxing on
+another Mac, or under a different bundle ID as the 2026-12-04 test did.
+
+Still to do for the store: a Mac App Store archive/upload path (Xcode signing with the team,
+a `MAC_APP_STORE` profile), adding macOS to the App Store Connect record, and checking MIDI
+pedals inside the sandbox.
+
 ## Played parts (MIDI)
 
 Drop a bass part at `rehearsal/midi/<song slug>-bass.mid` (e.g. `digital-love-glitch-bass.mid`)
