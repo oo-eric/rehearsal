@@ -104,7 +104,7 @@ struct HeaderView: View {
     private var mode: String {
         let chordsLabel = [model.chords ? (SynthCore.patchNames[model.patch] ?? model.patch).lowercased() : nil,
                            model.bass ? "bass" : nil].compactMap { $0 }.joined(separator: " + ")
-        let sound = [model.click ? "click" : nil, chordsLabel.isEmpty ? nil : chordsLabel]
+        let sound = [model.click ? (model.eighths ? "click 8ths" : "click") : nil, chordsLabel.isEmpty ? nil : chordsLabel]
             .compactMap { $0 }.joined(separator: " + ")
         var s = model.page ? "Page · " + (sound.isEmpty ? "silent" : sound) + (model.pedalTempo ? " · pedal tempo" : "")
             : model.tempo ? "Tempo · " + (sound.isEmpty ? "silent" : sound)

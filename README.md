@@ -81,6 +81,7 @@ Each song is saved as its own file on the device.
 | `S` or Esc                   | song list                                                    |
 | `P`                          | play / stop at the song's tempo                              |
 | `C` · `H` · `N`              | click · chords · bass, on or off                             |
+| `E`                          | click quarters or eighths                                    |
 | `J`                          | chord sound: pad, keys, organ, pluck                         |
 | `+` `-` · `.` `,` · `0`      | tempo ±1 · ±5 bpm · back to the chart's tempo                |
 | `T`                          | tap tempo                                                    |
@@ -119,9 +120,17 @@ audio sample, not a timer, so it doesn't drift. `B` opens the practice panel:
 Tempo changes made mid-song wait for the next downbeat, so the groove doesn't stumble.
 Each device remembers its own tempo for each song.
 
-For sound, `C` is the click and `H` plays the chart's chords in one of four patches:
-Pad, Keys, Organ, or Pluck, which strums every beat. `N` adds a bass note on each chord's
-root, alone or under the chords. It's a guide to play over, not a backing track.
+For sound, `C` is the click. `E` (or **Eighths** in the practice panel) adds a softer,
+higher tick on every "and". In half-time sections the eighths follow the feel and click
+quarters instead: 1 and 3 as beats, 2 and 4 as the soft tick. Mark a whole section with
+`_(half-time feel)_` at the end of its heading, or just some rows with a `(half-time)`
+cue at the end of the row. (Any section name, section note or row cue saying "half
+time", "half-time" or "halftime" counts, so charts edited in the app work too.) The
+setting is remembered on each device.
+
+`H` plays the chart's chords in one of four patches: Pad, Keys, Organ, or Pluck, which
+strums every beat. `N` adds a bass note on each chord's root, alone or under the chords.
+It's a guide to play over, not a backing track.
 
 ### Page mode (`G`)
 
@@ -165,10 +174,11 @@ Headlights on the overpass
 second line of the verse
 ```
 
-`##` starts a section (the bar range is optional). A row runs between `|` bars, with one
-`/` per beat, and the lines under it are its lyrics. `empty` or `N.C.` means no chord,
-and a `(cue)` cell adds a note. A `meta.md` next to the chart can supply the tempo and
-key.
+`##` starts a section (the bar range is optional). A note in brackets at the end of the
+heading, like `## Chorus — bars 9-16 _(half-time feel)_`, becomes a section note. A row
+runs between `|` bars, with one `/` per beat, and the lines under it are its lyrics.
+`empty` or `N.C.` means no chord, and a `(cue)` cell adds a note. A `meta.md` next to
+the chart can supply the tempo and key.
 
 Open the song list and tap **Import** (⌘I on a Mac). Pick a chart, a song's folder,
 or a whole folder of song folders (`<song>/lead.md`, each with an optional

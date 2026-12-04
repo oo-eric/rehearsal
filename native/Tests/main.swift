@@ -251,6 +251,22 @@ if solo.bar > midFirst {
 solo.fire(.play)
 check(!solo.tempo && solo.run == nil && solo.bar == -1, "P stops")
 
+section("click: quarters, eighths, half time")
+do {
+    typealias C = Rehearsal
+    func desc(_ x: [(Double, SynthCore.ClickKind)]) -> String { x.map { "\($0.0):\($0.1)" }.joined(separator: " ") }
+    check(desc(C.clicks(beat: 0, half: false, eighths: false)) == "0.0:accent"
+          && desc(C.clicks(beat: 1, half: true, eighths: false)) == "0.0:beat", "quarters: one click a beat, half time or not")
+    check(desc(C.clicks(beat: 0, half: false, eighths: true)) == "0.0:accent 0.5:off"
+          && desc(C.clicks(beat: 3, half: false, eighths: true)) == "0.0:beat 0.5:off", "eighths: the beat plus a soft and")
+    check((0..<4).map { desc(C.clicks(beat: $0, half: true, eighths: true)) } == ["0.0:accent", "0.0:off", "0.0:beat", "0.0:off"],
+          "eighths in half time: 1 and 3 click, 2 and 4 are the soft and")
+
+    let soft = render(1) { $0.click(at: 0.1, kind: .beat); $0.click(at: 0.5, kind: .off) }
+    let b = stats(soft[4410..<8000]), o = stats(soft[22050..<26000])
+    check(o.peak > 0.1 && o.peak < b.peak * 0.6, "the and is softer: \(String(format: "%.2f", o.peak)) vs beat \(String(format: "%.2f", b.peak))")
+}
+
 section("page mode")
 solo.goRow(0)
 solo.fire(.page)

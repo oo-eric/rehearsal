@@ -184,7 +184,21 @@ final class SynthCore {
 
     // MARK: sounds
 
-    func click(at t: Double, accent: Bool) {
+    /// accent = the bar's downbeat, beat = the other beats, off = the "and" between
+    /// beats in eighths mode: quieter, shorter and woodier (a triangle, not a sine), so it
+    /// reads as a subdivision and never as a beat.
+    enum ClickKind { case accent, beat, off }
+
+    func click(at t: Double, accent: Bool) { click(at: t, kind: accent ? .accent : .beat) }
+
+    func click(at t: Double, kind: ClickKind) {
+        if kind == .off {
+            var v = voice(.triangle, 2490, t: t, stop: t + 0.04, chord: false)
+            envelope(&v, attack: 0.001, peak: 0.22, decay: 0.032, sus: 0.0001, off: t + 0.04, relTau: 0.004)
+            add([v])
+            return
+        }
+        let accent = kind == .accent
         var v = voice(.sine, accent ? 1760 : 1100, t: t, stop: t + 0.07, chord: false)
         envelope(&v, attack: 0.002, peak: accent ? 0.9 : 0.5, decay: 0.058, sus: 0.0001, off: t + 0.07, relTau: 0.005)
         add([v])
@@ -484,9 +498,9 @@ final class Synth {
     // Scheduling in HostClock ms. Before the first buffer renders there is no mapping yet;
     // those few ms of sound are skipped (the timeline leads by >= 80 ms anyway).
 
-    func click(atMs ms: Double, accent: Bool) {
+    func click(atMs ms: Double, kind: SynthCore.ClickKind) {
         start()
-        if let t = core.coreTime(atMs: ms) { core.click(at: t, accent: accent) }
+        if let t = core.coreTime(atMs: ms) { core.click(at: t, kind: kind) }
     }
 
     func play(chord: String, atMs ms: Double, dur: Double, patch: String, spb: Double, chords: Bool, bass: Bool) {

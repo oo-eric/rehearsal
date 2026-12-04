@@ -30,6 +30,14 @@ struct ChartSection: Codable, Equatable {
     var to: Int?
     var rows: [ChartRow]
     var notes: [String] = []
+
+    /// "half-time feel", "(halftime)", "Half time": the click's eighths follow it.
+    /// Not "Half Verse", which is a short verse.
+    static func saysHalfTime(_ s: String) -> Bool {
+        s.range(of: #"half[\s-]?time"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+    /// The whole section is half time: its name or one of its notes says so.
+    var halfTime: Bool { Self.saysHalfTime(name) || notes.contains(where: Self.saysHalfTime) }
 }
 
 extension ChartSection {
@@ -58,6 +66,7 @@ struct FlatBar {
     let chords: [ChordCell]
     let beats: Double
     let num: Int                 // bar number as printed on the chart
+    var half = false             // half-time feel: its section, or its row's cue, says so
 }
 
 /// A song plus its flattened rows and bars (sections -> rows -> bars), which is what
@@ -105,12 +114,14 @@ final class Song: Decodable {
         for (si, sec) in sections.enumerated() {
             var barNum = sec.from ?? running
             firstRowOfSection.append(rows.count)
+            let secHalf = sec.halfTime
             for (ri, row) in sec.rows.enumerated() {
                 let first = bars.count
+                let half = secHalf || ChartSection.saysHalfTime(row.note)
                 for chords in row.bars {
                     let sum = chords.reduce(0) { $0 + $1.b }
                     barStart.append((barStart.last ?? 0) + (bars.last?.beats ?? 0))
-                    bars.append(FlatBar(row: rows.count, chords: chords, beats: sum > 0 ? sum : 4, num: barNum))
+                    bars.append(FlatBar(row: rows.count, chords: chords, beats: sum > 0 ? sum : 4, num: barNum, half: half))
                     barNum += 1
                 }
                 rows.append(FlatRow(sec: si, inSec: ri, firstBar: first, lastBar: bars.count - 1))
