@@ -183,7 +183,12 @@ struct PickerPanel: View {
             HStack(alignment: .firstTextBaseline) {
                 PanelTitle(text: "Songs", m: m)
                 Spacer()
+                Pill("Import") { model.startImport() }
                 Pill("+ New song", on: true) { model.editSong(nil) }
+            }
+            if let n = model.importNote {
+                Text(n).font(Theme.sans(m.vh(3.2) * 0.6)).foregroundColor(Theme.accent)
+                    .padding(.bottom, m.vh(1))
             }
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
@@ -208,7 +213,7 @@ struct PickerPanel: View {
                 .onAppear { proxy.scrollTo(model.pickSel) }
                 .onChange(of: model.pickSel) { proxy.scrollTo($0) }
             }
-            Tip(text: "↑ ↓ to choose · Enter to open · F fullscreen · ⌘N new song · ⌘E edit this one", m: m)
+            Tip(text: "↑ ↓ to choose · Enter to open · F fullscreen · ⌘N new song · ⌘E edit this one · ⌘I import", m: m)
         }
     }
 }

@@ -46,7 +46,8 @@ Then make your own.
 Open the song list (tap the song name at the top, or press `S`) and tap
 **+ New song**, or **Edit** next to any song. On a Mac it's ⌘N and ⌘E.
 
-1. Give it a **title, key, tempo and time signature**.
+1. Give it a **title, key, tempo and time signature**. Not sure of the tempo? Hit
+   **Tap** along with the band, three times or more.
 2. **Tap a bar** and the chord pad opens. Build a chord from a root, ♯ or ♭, a quality
    (m, 7, maj7, sus4...) and `/` for a bass note, or just type it. `F#m7(9,11)` is fine.
 3. Every chord you've used shows up as a **one-tap pick** that also hops to the next
@@ -58,6 +59,9 @@ Open the song list (tap the song name at the top, or press `S`) and tap
 
 ☞ Bar numbers are counted for you. Undo and redo cover every change, and Cancel and
 Delete both ask twice, so go ahead and poke around.
+
+☞ Trying a new arrangement? **Duplicate** makes a copy to mess with, and the
+original stays put.
 
 ☞ A chord the app can't play gets a red outline. It still shows exactly as you typed
 it; it just won't make a sound.
@@ -166,22 +170,29 @@ second line of the verse
 and a `(cue)` cell adds a note. A `meta.md` next to the chart can supply the tempo and
 key.
 
-For now, import goes through `build.py`, which turns a folder of `<song>/lead.md` charts
-into one `charts/songs.js`:
+Open the song list and tap **Import** (⌘I on a Mac). Pick a chart, a song's folder,
+or a whole folder of song folders (`<song>/lead.md`, each with an optional
+`meta.md`). A `songs.js` works too. Songs come in by name, so importing a chart again
+**replaces that song, including any changes you made to it in the app.** The song list
+says what was added and what was replaced, and `K` shows any chart warnings.
+
+☞ On iPad, pick the song's folder rather than the `lead.md` inside it. The file
+picker only lets the app read what you picked, so a `meta.md` sitting next to it
+would go unread.
+
+Got a whole repo of charts? `build.py` turns a folder of `<song>/lead.md` charts into
+one `charts/songs.js`, and checks them while it's at it:
 
 ```bash
 python3 build.py --songs ~/my-charts   # writes charts/songs.js and prints chart warnings
 python3 build.py --check               # just the warnings
 ```
 
-The app reads `songs.js` at launch, either the copy built into the app or one you drop
-into its songs folder:
-
-- **Mac:** View > Show Songs Folder, then ⌘R
-- **iPad / iPhone:** the Files app > On My iPad > OO Rehearsal, then relaunch
-
-New songs are added and changed ones updated, but **a song you've edited or deleted in
-the app is never overwritten.** An Import button inside the app is on the roadmap.
+The app reads `songs.js` at every launch, either the copy built into the app or one
+you drop into its songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad: the Files
+app > On My iPad > OO Rehearsal, then relaunch). That one is gentler: new songs are
+added and changed ones updated, but **a song you've edited or deleted in the app is
+never overwritten.**
 
 ☞ Got a recorded bass part? Save it as `midi/<song>-bass.mid` and the bass plays that
 instead of root notes. See [`native/README.md`](native/README.md#played-parts-midi).
@@ -215,7 +226,7 @@ the pieces fit, and the gotchas that each cost an evening) and in
 
 - Band pairing and encryption for linked screens
 - Songs that sync across a band's devices: in the room first, then over iCloud
-- An Import button for charts, and PDF export for printing
+- PDF export for printing
 - Setlists
 - Per-instrument views (bass notes, drum cues)
 - Following along with a recording

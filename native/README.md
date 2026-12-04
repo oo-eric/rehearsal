@@ -91,6 +91,13 @@ edited or deleted in the app are left alone). The pedal-setup panel (K) says wha
 import did. The library lives in `Song Library/` (Mac: inside the songs folder; iOS: the
 app's private Application Support, not shown in Files), one `<id>.json` per song.
 
+The song list's **Import** button (⌘I on Mac) is the other way in: pick a `lead.md`
+(or any `.md` chart), a `songs.js`, a song's folder, or a folder of song folders. That
+import is one you asked for, so it *does* replace matching songs (by slug), edited or
+not, and brings back deleted ones. Chart warnings go to the K panel. On iPad, pick the
+song's folder rather than its `lead.md` if it has a `meta.md`: the file picker only
+lets the app read what you picked.
+
 ## Played parts (MIDI)
 
 Drop a bass part at `rehearsal/midi/<song slug>-bass.mid` (e.g. `digital-love-glitch-bass.mid`)

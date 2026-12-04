@@ -52,6 +52,7 @@ struct EditorView: View {
                 IconPill("arrow.uturn.backward", enabled: ed.canUndo) { ed.undo() }
                 IconPill("arrow.uturn.forward", enabled: ed.canRedo) { ed.redo() }
                 if !ed.isNew {
+                    Pill("Duplicate") { model.duplicateInEditor() }
                     Pill(ed.confirming == .delete ? "Delete song?" : "Delete", tint: Theme.accent) {
                         if ed.requestDelete() { model.closeEditor(deleted: true) }
                     }
@@ -102,6 +103,7 @@ private struct SongFields: View {
                               plain: true)
                             .frame(width: 58)
                         Pill("+") { ed.setBpm(ed.doc.bpm + 1) }
+                        Pill(ed.tapCount > 0 && ed.tapCount < 3 ? "Tap \(ed.tapCount)…" : "Tap") { ed.tapTempo() }
                     }
                 }
                 Labeled("Time") {

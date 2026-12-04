@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The whole screen: header, song map, the current section's rows, what's next, and the
 /// overlays (count-in, toast, tempo panel, song list, pedal setup).
@@ -6,12 +7,21 @@ struct StageView: View {
     @ObservedObject var model: Rehearsal
 
     var body: some View {
-        if let ed = model.editor {
-            EditorView(model: model, ed: ed)
-        } else {
-            stage
+        Group {
+            if let ed = model.editor {
+                EditorView(model: model, ed: ed)
+            } else {
+                stage
+            }
+        }
+        // Import: lead.md charts, songs.js, a song's folder, or a folder of them.
+        .fileImporter(isPresented: $model.importing, allowedContentTypes: Self.importTypes,
+                      allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result, !urls.isEmpty { model.importFiles(urls) }
         }
     }
+
+    static let importTypes: [UTType] = [.folder, .text] + [UTType(filenameExtension: "md")].compactMap { $0 }
 
     private var stage: some View {
         GeometryReader { geo in
