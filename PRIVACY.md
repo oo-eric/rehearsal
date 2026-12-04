@@ -36,7 +36,9 @@ nothing comes to us.
 
 **Today the link is not encrypted, and any nearby copy of the app can join.** At a venue
 where another band runs OO Rehearsal, their screens could follow yours and see the items
-above. Tap **Solo** at the top of the screen (or press **L**) to take your device off the link. A coming update adds band pairing:
+above. To stop sharing, tap the link button at the top of the screen (or press **L**)
+until it reads **Unlinked**. Your device then stops sending and following positions, but
+it stays visible to nearby copies by its device name. A coming update adds band pairing:
 only your band's devices will connect, and the link will be encrypted.
 
 ## Bluetooth and MIDI
