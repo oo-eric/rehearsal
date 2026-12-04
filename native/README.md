@@ -28,8 +28,8 @@ Set by what current Xcode (27) can still target:
 
 Older than that needs an older Xcode, or just use the web version in Safari.
 **Tested** (Swift build) on macOS 27 (Apple silicon) and the iOS 27 iPhone and iPad
-simulators, and run on an iPhone 17 Pro (iOS 27). Installed on the band's iPad 5th gen
-(iPadOS 16.7) but not yet confirmed running there, and not yet run on the band computer.
+simulators, and run on an iPhone 17 Pro (iOS 27) and the band's iPad 5th gen (iPadOS
+16.7, the oldest iPad it supports). Not yet run on the band computer.
 
 ## Build
 
