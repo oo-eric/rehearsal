@@ -60,9 +60,8 @@ turn the page behind you.
 
 ## Importing from lead.md / songs.js (the band's charts)
 
-This repo is private (`oo-eric/rehearsal`, so cloning it, or running
-`git submodule update` in the band repo, needs GitHub access), and the charts still
-stay out of it. It lives inside the band repo as a git submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
+This repo is public (`oo-eric/rehearsal`, MIT), so the charts stay out of it: no
+lyrics, chords or played parts of the band's songs are ever committed here. It lives inside the band repo as a git submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
 `--songs DIR`). A fresh clone with no charts shows the demo song. The band computer
 gets real songs through the app build (or a `songs.js` dropped in), never through GitHub.
 

@@ -71,7 +71,7 @@ Planned work, roughly in order (not built yet):
   uses oo-eric's key. Push over it; don't swap in an https or plain `github.com` URL.
 - The `gh` CLI on Eric's machine is logged into more than one account, and the active
   one **isn't `oo-eric`**, so plain `gh` calls can act as the wrong account (or fail
-  with "Could not resolve to a Repository" while the repo is private). Pass oo-eric's
+  with "Could not resolve to a Repository" on a private repo). Pass oo-eric's
   token per command, and don't switch the global active account:
 
   ```bash
@@ -86,7 +86,8 @@ Planned work, roughly in order (not built yet):
 
 ## Private by design: never commit songs
 
-Lyrics and played parts of unreleased songs stay out of git. `charts/songs.js` (generated)
+**This repo is public** (since 2026-12-04): anything committed is published, and stays
+in the history even after it's deleted. Lyrics and played parts of unreleased songs stay out of git. `charts/songs.js` (generated)
 and `midi/` are gitignored. Don't un-ignore them, force-add them, paste chart lyrics
 into tests, docs or commit messages, or publish them anywhere. `charts/songs.example.js`
 (a demo 12-bar blues) is the only song that belongs in the repo. Test fixtures use
