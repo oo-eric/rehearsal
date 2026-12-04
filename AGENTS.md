@@ -110,6 +110,12 @@ python3 ../build.py --check   # chart warnings only
 gitignored. Read the gotchas in `native/README.md` before touching build scripts,
 `@State`, the scene lifecycle, or `PeerLink`. Each one cost a real debugging session.
 
+## License
+
+MIT (`LICENSE`, copyright Rack and Pinecone LLC): open source, and the app can be sold
+on the App Store. Keep it that way: **don't add GPL/LGPL/AGPL code or dependencies**
+(the App Store's terms conflict with them). MIT, BSD, Apache-2.0 and similar are fine.
+
 ## Working agreements
 
 - **Update the README for any behavior you change.** Keys, modes, file locations and

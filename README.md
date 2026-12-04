@@ -188,3 +188,9 @@ names, so old `config.js` lists carry over). A new input device = something that
 - **Setlists**: an ordered list of songs, where "next" at the end of a song moves to the next song.
 - **Per-instrument views**: bass.md / drums.md exist for some songs. A `V` toggle
   could swap the chord grid for bass notes or drum cues.
+
+## License
+
+MIT (see `LICENSE`), copyright Rack and Pinecone LLC. Open source, and it can be sold
+(on the App Store or anywhere else). The license covers the code, not the band's songs:
+charts, lyrics and played parts never live in this repo.
