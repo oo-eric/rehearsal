@@ -12,6 +12,7 @@ import Foundation
 ///     # Title
 ///     154 bpm / F#m                      tempo (and key) line, before the first section
 ///     ## Verse 1 — bars 5-12             section; the bar range is optional
+///     ## Chorus — bars 13-20 _(half-time feel)_   a trailing (note) becomes a section note
 ///     | F#m //// | A // E // | (2 bars)  a row: bars split on |, / = one beat
 ///     lyric line                         lines under a row are its lyrics
 ///     ---                                ends the row; lines after it are section notes
@@ -59,8 +60,10 @@ enum LeadSheet {
                 let m = groups(sectionRE, s)
                 let name = m?[1]?.trimmingCharacters(in: .whitespacesAndNewlines)
                     ?? String(s.dropFirst(3)).trimmingCharacters(in: .whitespacesAndNewlines)
+                let note = m?[4]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 sections.append(ChartSection(name: name, from: m?[2].flatMap { Int($0) },
-                                             to: m?[3].flatMap { Int($0) }, rows: [], notes: []))
+                                             to: m?[3].flatMap { Int($0) }, rows: [],
+                                             notes: note.isEmpty ? [] : [note]))
                 inSection = true
                 lastRow = nil
                 continue
@@ -160,10 +163,10 @@ enum LeadSheet {
     private static func re(_ p: String, _ o: NSRegularExpression.Options = []) -> NSRegularExpression {
         try! NSRegularExpression(pattern: p, options: o)
     }
-    private static let sectionRE = re(#"^##\s+(.+?)\s*(?:[—–-]+\s*bars?\s+(\d+)\s*[-–]\s*(\d+))?\s*$"#)
+    private static let sectionRE = re(#"^##\s+(.+?)\s*(?:[—–-]+\s*bars?\s+(\d+)\s*[-–]\s*(\d+))?\s*(?:[_*]?\(([^()]*)\)[_*]?)?\s*$"#)
     private static let tempoRE = re(#"(\d{2,3})\s*bpm"#, .caseInsensitive)
     private static let keyRE = re(#"bpm\s*/\s*([A-G][#b]?\s*(?:maj|min|m)?)"#, .caseInsensitive)
-    private static let noteCellRE = re(#"^_?\((.*)\)_?$"#)
+    private static let noteCellRE = re(#"^[_*]?\((.*)\)[_*]?$"#)
     private static let barCountRE = re(#"^\d+\s*bars?$"#, .caseInsensitive)
     private static let noChordRE = re(#"[\[(]?\bno chord\b[\])]?"#, .caseInsensitive)
     private static let metaTempoRE = re(#"\*\*Tempo\*\*:\s*(\d+)"#)

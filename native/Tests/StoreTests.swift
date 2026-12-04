@@ -64,6 +64,24 @@ func runStoreTests(here: URL) {
     check(LeadSheet.parse("## A\n| C |", slug: "no-title-here").doc.title == "No Title Here", "no # line: title from the slug")
     check(LeadSheet.slugify("My Song (Live)") == "my-song-live", "file names become slugs")
 
+    // half time: a heading's trailing (note), a section note, or a row cue
+    let ht = LeadSheet.parse("""
+    ## Verse — bars 1-1
+    | C //// |
+    ## Chorus — bars 2-3 _(half-time feel)_
+    | F //// | G //// |
+    ## Half Verse
+    | C //// | (halftime) |
+    | C //// |
+    """, slug: "ht")
+    let hs = ht.doc.sections
+    check(hs[1].name == "Chorus" && hs[1].from == 2 && hs[1].to == 3 && hs[1].notes == ["half-time feel"],
+          "heading (note) after the bar range: name and bars intact, note kept")
+    check(ht.warnings.isEmpty, "a heading note doesn't upset the bar-count check (\(ht.warnings))")
+    let hsong = Song(ht.doc)
+    check(hsong.bars.map(\.half) == [false, true, true, true, false],
+          "half time from the section note and a row's (halftime) cue; \"Half Verse\" alone isn't (\(hsong.bars.map(\.half)))")
+
     // Every real chart: the Swift import must equal what build.py wrote to songs.js.
     let songsDir = here.appendingPathComponent("../../songs")
     if let built = try? SongLibrary.parse(Data(contentsOf: here.appendingPathComponent("../charts/songs.js"))),

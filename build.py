@@ -30,10 +30,11 @@ CHARTS_DIR = HERE / "charts"
 # Covers that go in the app (folders under <songs>/covers/). Add a slug to include one.
 COVERS = ["maniac"]
 
-SECTION_RE = re.compile(r"^##\s+(?P<name>.+?)\s*(?:[—–-]+\s*bars?\s+(?P<a>\d+)\s*[-–]\s*(?P<b>\d+))?\s*$")
+# "## Chorus 1 — bars 43-50 _(half-time feel)_": the trailing (note) becomes a section note
+SECTION_RE = re.compile(r"^##\s+(?P<name>.+?)\s*(?:[—–-]+\s*bars?\s+(?P<a>\d+)\s*[-–]\s*(?P<b>\d+))?\s*(?:[_*]?\((?P<note>[^()]*)\)[_*]?)?\s*$")
 TEMPO_RE = re.compile(r"(\d{2,3})\s*bpm", re.I)
 KEY_RE = re.compile(r"bpm\s*/\s*([A-G][#b]?\s*(?:maj|min|m)?)", re.I)
-NOTE_CELL_RE = re.compile(r"^_?\((?P<note>.*)\)_?$")  # "(2 bars)", "_(synth/pad)_"
+NOTE_CELL_RE = re.compile(r"^[_*]?\((?P<note>.*)\)[_*]?$")  # "(2 bars)", "_(synth/pad)_"
 EMPTY_CELLS = {"empty", "n.c.", "nc", "-", "%"}
 NO_CHORD_RE = re.compile(r"[\[(]?\bno chord\b[\])]?", re.I)  # "[no chord] ////" -> "N.C. ////"
 
@@ -101,7 +102,7 @@ def parse_lead(path: Path) -> dict:
                 "from": int(m.group("a")) if m and m.group("a") else None,
                 "to": int(m.group("b")) if m and m.group("b") else None,
                 "rows": [],
-                "notes": [],
+                "notes": [m.group("note").strip()] if m and m.group("note") and m.group("note").strip() else [],
             }
             sections.append(cur)
             last_row = None

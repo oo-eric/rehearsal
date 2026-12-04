@@ -116,6 +116,11 @@ struct TempoPanel: View {
                 btn("Chords", on: model.chords) { model.fire(.chords) }
                 btn("Bass", on: model.bass) { model.fire(.bass) }
             }
+            row("Click", narrow) {
+                btn("Quarters", on: !model.eighths) { if model.eighths { model.fire(.eighths) } }
+                btn("Eighths", on: model.eighths) { if !model.eighths { model.fire(.eighths) } }
+                note("soft offbeats · half-time sections click quarters")
+            }
             row("Chord sound", narrow) {
                 ForEach(SynthCore.patches, id: \.self) { p in
                     btn(SynthCore.patchNames[p] ?? p, on: model.chords && model.patch == p) { model.setPatch(p) }
@@ -129,7 +134,7 @@ struct TempoPanel: View {
             }
             .buttonStyle(.plain)
             .padding(.vertical, m.vh(1.6))
-            Tip(text: "+ − 1 bpm · . , 5 bpm · 0 chart tempo · T tap · O loop section · C click · H chords · J chord sound · N bass · B or Esc to close", m: m)
+            Tip(text: "+ − 1 bpm · . , 5 bpm · 0 chart tempo · T tap · O loop section · C click · E eighths · H chords · J chord sound · N bass · B or Esc to close", m: m)
         }
     }
 

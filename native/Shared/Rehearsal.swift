@@ -14,6 +14,7 @@ final class Rehearsal: ObservableObject {
     @Published private(set) var beat = -1
     @Published private(set) var tempo = false
     @Published private(set) var click = Config.clickOnStart
+    @Published private(set) var eighths: Bool    // click every eighth note (see clicks(beat:half:eighths:))
     @Published private(set) var chords: Bool
     @Published private(set) var bass: Bool
     @Published private(set) var patch: String
@@ -77,6 +78,7 @@ final class Rehearsal: ObservableObject {
         self.sync = sync
         saved = Saved.load()
         chords = saved.chords ?? false
+        eighths = saved.eighths ?? false
         bass = saved.bass ?? (saved.chords ?? false)
         patch = SynthCore.patches.contains(saved.patch ?? "") ? saved.patch! : Config.chordPatch
         setBpms = saved.bpm
@@ -92,6 +94,7 @@ final class Rehearsal: ObservableObject {
         var chords: Bool?
         var bass: Bool?
         var patch: String?
+        var eighths: Bool?
 
         static let key = "oo-rehearsal-v1"
         static func load() -> Saved {
@@ -327,7 +330,19 @@ final class Rehearsal: ObservableObject {
         var pass = 0
         var chord = ""
         var cb = 0.0                  // beats the chord starting on this beat lasts (0 = none starts)
+        var half = false              // the bar is half time (FlatBar.half)
         var end = false
+    }
+
+    /// The clicks on one beat of the timeline, as (offset in beats, sound). Quarters: one
+    /// click, the downbeat accented. Eighths: the beat plus a soft "and" half a beat later.
+    /// In a half-time bar the felt pulse is the half note, so eighths become quarters:
+    /// beats 1 and 3 click as beats, 2 and 4 as the soft "and".
+    static func clicks(beat: Int, half: Bool, eighths: Bool) -> [(Double, SynthCore.ClickKind)] {
+        let main: SynthCore.ClickKind = beat == 0 ? .accent : .beat
+        guard eighths else { return [(0, main)] }
+        if half { return [(0, beat % 2 == 0 ? main : .off)] }
+        return [(0, main), (0.5, .off)]
     }
 
     private(set) var run: Run?
@@ -355,7 +370,8 @@ final class Rehearsal: ObservableObject {
             for ch in s.bars[b].chords { starts[acc] = ch; acc += ch.b }
             for k in 0..<Int(s.bars[b].beats.rounded(.up)) {
                 let st = starts[Double(k)]
-                list.append(Event(t: t, bar: b, beat: k, bpm: bpm, pass: pass, chord: st?.c ?? "", cb: st?.b ?? 0))
+                list.append(Event(t: t, bar: b, beat: k, bpm: bpm, pass: pass, chord: st?.c ?? "", cb: st?.b ?? 0,
+                                  half: s.bars[b].half))
                 t += spb
             }
             b += 1
@@ -398,7 +414,11 @@ final class Rehearsal: ObservableObject {
         while schedIdx < events.count && events[schedIdx].t < now + ahead {
             let ev = events[schedIdx]
             if !ev.end && ev.t >= now - late, let synth = synth {
-                if click { synth.click(atMs: ev.t, accent: ev.beat == 0) }
+                if click {
+                    for (dt, kind) in Self.clicks(beat: ev.beat, half: ev.half, eighths: eighths) {
+                        synth.click(atMs: ev.t + dt * 60000 / ev.bpm, kind: kind)
+                    }
+                }
                 // A song with a played bass part (midi/<slug>-bass.mid) uses it instead
                 // of the generated root notes.
                 let part = bass && ev.bar >= 0 ? song?.bassPart : nil
@@ -562,6 +582,17 @@ final class Rehearsal: ObservableObject {
     private func toggleClick() {
         click.toggle()
         synth?.start()
+    }
+
+    /// Quarters or eighths (remembered). Turns the click on, since picking a click means
+    /// you want to hear it. Half-time sections get quarters either way (see clicks()).
+    private func toggleEighths() {
+        eighths.toggle()
+        saved.eighths = eighths
+        persist()
+        if !click { click = true }
+        synth?.start()
+        showToast(eighths ? "Click: eighths · quarters in half-time sections" : "Click: quarters")
     }
 
     private func toggleChords() {
@@ -807,6 +838,7 @@ final class Rehearsal: ObservableObject {
         case .restart: goRow(0)
         case .play: if tempo { tempoStop() } else { tempoStart() }; share()
         case .click: toggleClick()
+        case .eighths: toggleEighths()
         case .chords: toggleChords()
         case .patch: setPatch()
         case .bass: toggleBass()

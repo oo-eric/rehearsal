@@ -7,6 +7,7 @@ enum Action: String, CaseIterable {
     case restart                    // back to bar 1
     case play                       // start/stop tempo mode (auto-advance at the song's bpm)
     case click                      // metronome click on/off
+    case eighths                    // click quarters or eighths (half-time sections: quarters)
     case chords                     // play the chart's chords in tempo mode, on/off
     case bass                       // bass note on each chord's root (or slash note), on/off
     case patch                      // next chord sound: pad, keys, organ, pluck
@@ -42,6 +43,7 @@ enum Config {
         .restart:     ["Home", "r"],
         .play:        ["p"],
         .click:       ["c"],
+        .eighths:     ["e"],
         .chords:      ["h"],
         .patch:       ["j"],
         .bass:        ["n"],
