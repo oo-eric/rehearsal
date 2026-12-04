@@ -2,8 +2,7 @@
 
 The rehearsal display, in Swift: SwiftUI for the screen, AVAudioEngine for the click,
 chords and bass, CoreMIDI for pedals, MultipeerConnectivity for linked screens. One
-codebase (`Shared/`) builds for macOS 12+ and iOS 15+. It started as a WKWebView
-around a browser version, which has since been retired (it's in git history only).
+codebase (`Shared/`) builds for macOS 12+ and iOS 15+.
 
 ## Which devices
 

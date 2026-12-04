@@ -1,195 +1,226 @@
-# rehearsal/: rehearsal display (chords + sections + lyrics on a screen)
+# OO Rehearsal
 
-A native Mac / iPad / iPhone app for the band computer (an **Intel Mac**) and everyone's
-tablets. It shows the current section, a row of bars with chords, and the lyric line,
-sized to read from across the room on a TV or monitor, so nobody has to squint at
-paper charts. Nearby copies link up and stay on the same song and beat.
+**Chords, lyrics, and where-are-we-in-the-song, big enough to read from behind the drums.**
 
-```text
-rehearsal/
-  build.py          lead.md -> charts/songs.js
-  native/           THE APP: SwiftUI, one codebase for Mac + iPad + iPhone. See native/README.md
-    Shared/
-      Rehearsal.swift   navigation, page mode, tempo timeline, practice tools, sync state
-      StageView.swift   the screen (header, song map, rows, next); Panels.swift: overlays
-      Synth.swift       click + chord patches + bass, rendered on AVAudioEngine
-      ChordTheory.swift chord symbol -> notes
-      Sync.swift        linked screens: clock offsets + messages; PeerLink.swift: the wire
-      Config.swift      key/pedal/MIDI bindings (the file a bandmate might edit)
-      Song.swift        the chart model; loads the library (importing songs.js into it)
-      SongStore.swift   the song library: one file per song, imports that keep edits
-      LeadSheet.swift   lead.md import (build.py's parser, ported)
-      SongEditor.swift  creating/editing a song: edits, undo, save rules; EditorView.swift draws it
-      AppCore.swift     wires it all together
-    Tests/          command-line tests: chords, synth, timeline, sync (./Tests/run.sh)
-  charts/
-    songs.js        GENERATED from the charts. Gitignored: the lyrics stay private.
-    songs.example.js  demo song, so a fresh clone runs. songs.js overrides it.
-  dist/             build output (gitignored)
-```
+OO Rehearsal is a Mac, iPad and iPhone app for bands that rehearse. Put it on a TV and
+it shows the section you're in, the bars and chords for the current line, and the lyrics
+under them, sized to read across the room. Nobody squints at a music stand, and nobody
+has to ask "wait, is this the second chorus?" (It is. Probably.)
 
-The app used to be a web page in a WKWebView. It is now native Swift end to end
-(SwiftUI views, AVAudioEngine synth, CoreMIDI, MultipeerConnectivity), on macOS 12+ and
-iOS 15+. The old browser version (`app/`) is retired: it was removed on 2026-12-03 and
-lives on only in git history (`git log -- app/`).
+It was built by and for the band OWNER/OPERATORS, and it's free and open source.
 
-## Making and editing songs
+- **Follows the band.** Step through a song a line at a time with a key, a tap, a
+  presentation clicker or a foot pedal.
+- **Or keeps time for you.** Press `P` for a count-in, then the chart walks itself bar by
+  bar at the song's tempo, with a click, chords and bass to play along with.
+- **Practice tools.** Slow it down, loop a section or a single line, and let the speed
+  trainer creep back up to full tempo.
+- **Linked screens.** Every copy nearby follows along: same song, same line, same beat.
+  No router or internet needed.
+- **Write songs right in the app.** Tap a bar, tap a chord. No files, no formats, no
+  homework.
 
-Songs are created and edited in the app, no files or tools needed. Open the song list
-(the song name in the header, `S`, or Esc) and tap **+ New song**, or **Edit** next to a
-song. On the Mac: Song > New Song (⌘N) / Edit Song (⌘E).
+Runs on **macOS 12+** (Intel or Apple silicon) and **iOS / iPadOS 15+**, so the 2015
+iMac and the iPad 5th gen in the closet are both invited.
 
-- **Title, key, tempo, time signature** at the top. Changing the time signature
-  rescales the bars that were full bars of the old one.
-- **Sections** are cards. **+ Section** adds one (Verse and Chorus are numbered for
-  you); `•••` on a section repeats it (same chords, blank lyrics, next number), moves
-  it, or deletes it.
-- **Rows** are phrases: a row of bars with its lyric lines and an optional cue under
-  it. **+ Row** copies the last row's chords, since rows usually repeat.
-- **Tap a bar** to open the chord pad: the song's chords so far (one tap sets the bar
-  and moves to the next, so a row of chords is four taps), or build one from a root,
-  ♯/♭, a quality (m, 7, maj7, sus4...) and `/` for a bass note, or type any chord.
-  Split a bar into two chords, change beats, add or delete bars. A chord the app can't
-  play gets a red outline; it still shows as typed.
-- Bar numbers are counted for you, never typed. Undo/redo (↶ ↷) cover every change.
-  **Save** opens the stage at the row you were on. Cancel and Delete ask twice.
+## Getting it running
 
-Each song is saved as its own file in the app's song library. While the editor is
-open, keys type into its fields and pedals do nothing, so a stray pedal press can't
-turn the page behind you.
-
-## Importing from lead.md / songs.js (the band's charts)
-
-This repo is public (`oo-eric/rehearsal`, MIT), so the charts stay out of it: no
-lyrics, chords or played parts of the band's songs are ever committed here. It lives inside the band repo as a git submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
-`--songs DIR`). A fresh clone with no charts shows the demo song. The band computer
-gets real songs through the app build (or a `songs.js` dropped in), never through GitHub.
-
-`songs/<slug>/lead.md`. `build.py` parses every song that has one: `## Section — bars A-B`
-headings, `| Chord //// |` rows (split bars like `| A // E // |` keep their beats),
-lyric lines under each row, `(note)` cells as cues. Tempo comes from lead.md's
-`NNN bpm` line, falling back to meta.md. Covers (`songs/covers/<slug>/`) are opt-in:
-add the slug to `COVERS` in `build.py`. **Never edit `songs.js`. Fix lead.md and
-rebuild.**
+There's no App Store build yet, so for now you build it yourself:
 
 ```bash
-python3 rehearsal/build.py          # rebuild songs.js (prints chart warnings)
-python3 rehearsal/build.py --check  # warnings only
-python3 build.py --songs ~/charts   # charts somewhere other than ../songs
+git clone https://github.com/oo-eric/rehearsal.git
+cd rehearsal/native
+./build-cli.sh      # the Mac app, with nothing but Command Line Tools -> ../dist/OO-Rehearsal-mac.zip
+./Tests/run.sh      # the test suite, if you enjoy watching "ok" scroll by
 ```
 
-`build.py` prints chart warnings (bar counts that don't match the section heading,
-gaps between sections). The current list lives in the band repo's `songs/README.md`.
+With full Xcode and `xcodegen` installed, `./build.sh` builds the Mac app and
+`./build.sh ios` builds for iPad and iPhone. Getting it onto an iPad (old ones
+included) is covered in [`native/README.md`](native/README.md#install).
 
-The app keeps its own **song library** (one file per song, `SongStore.swift`), and
-that's where songs are edited. `songs.js` is imported into the library at every launch and reload, matched by
-slug: new songs are added, changed charts update, and **a song edited or deleted in the
-app is never overwritten by an import**. A song dropped from `songs.js` stays in the
-library. The app can also read `lead.md` itself (`LeadSheet.swift`, the same rules as
-`build.py`, checked against it by the tests), but there's no Import button for it yet. To update charts without rebuilding the app, drop a new `songs.js` into
-the app's songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad/iPhone: Files app >
-On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
-`charts/songs.js`.
+A fresh build opens on a demo song, a 12-bar blues, so there's something on screen.
+Then make your own.
 
-## Modes
+## Making a song
 
-- **Page-turn** (default): one row (phrase) per press. Follows the band.
-- **Tempo** (`P`): 1-bar count-in, then auto-advances bar by bar at the song's bpm,
-  with an optional click placed on an exact audio sample (not a timer), so it stays
-  steady. Back is two-stage here too: past a line's first bar, back restarts that line
-  from its first bar; a second press goes to the line before.
-- **Tempo & practice** (`B`, or the tempo button in the header): ±1/±5 bpm, 50–100% of the
-  chart tempo, tap tempo (`T`), reset (`0`), loop this section (`O`) or this line, and a
-  speed trainer that adds 1/2/5 bpm each loop pass up to the chart tempo. Changes made
-  while playing land on the next downbeat, so the groove doesn't stumble. The set tempo
-  is remembered per song on each device; the header shows it as a % of the chart.
-  Moving outside a loop turns it off.
-- **Chord playback** (`H`, or Sound > Chords in the panel): in tempo mode, plays each
-  chart chord, on the same
-  timeline as the click, so it follows loops, ramps, jumps, and linked screens. It's
-  per device and remembered. `ChordTheory.swift` reads every spelling in the charts (`F#m7(9,11)`,
-  `A7(b9)/Eb`, `Gno3(6)`...); N.C. and `(rest)` are silent. Level: `chordVolume` in
-  `Config.swift`. **Bass** (`N`, or Sound > Bass) is its own toggle: a round sine on the
-  root (or slash note), with a little 2nd/3rd harmonic so it reads on iPad and phone
-  speakers. Play it alone with the click, or under the chords. Four patches (`J` cycles, or Chord sound in the panel; remembered per
-  device): **Pad** (soft saws, sustained), **Keys** (FM electric piano, decays),
-  **Organ** (drawbars + tremolo), **Pluck** (strums every beat, down/up: the only one
-  with rhythm). A guide to play over, not a backing track. New patch = a voice builder in
-  `SynthCore` (`Synth.swift`), a case in `play(chord:)`, and its name in
-  `patches`/`patchNames` (the panel and `J` pick it up from there).
+Open the song list (tap the song name at the top, or press `S`) and tap
+**+ New song**, or **Edit** next to any song. On a Mac it's ⌘N and ⌘E.
 
-## Linked screens
+1. Give it a **title, key, tempo and time signature**.
+2. **Tap a bar** and the chord pad opens. Build a chord from a root, ♯ or ♭, a quality
+   (m, 7, maj7, sus4...) and `/` for a bass note, or just type it. `F#m7(9,11)` is fine.
+3. Every chord you've used shows up as a **one-tap pick** that also hops to the next
+   bar. Most songs live on four or five chords, so a row of four bars is four taps.
+4. **Type the lyrics** under each row. **+ Row** copies the last row's chords, since rows
+   usually repeat. A section's `•••` menu has **Repeat**: same chords, blank lyrics, next
+   number. Verse 1 becomes Verse 2 in one tap.
+5. **Save.** The stage opens right where you were editing.
 
-Every copy of the native app nearby (Mac, iPad, iPhone) links up automatically and follows
-whoever touched a control last: song, row, play/stop, jumps, and tempo nudges. The click
-on/off stays per device. The header shows **Linked · N**. Press `L` (or tap the link button)
-to take one screen solo, then again to rejoin, which also makes that screen the leader.
+☞ Bar numbers are counted for you. Undo and redo cover every change, and Cancel and
+Delete both ask twice, so go ahead and poke around.
 
-- **Transport:** MultipeerConnectivity (`native/Shared/PeerLink.swift`). Works over Wi-Fi,
-  peer-to-peer Wi-Fi, or Bluetooth, with no router or internet. First launch asks for
-  Local Network permission; say yes.
-- **Timing:** `Sync.swift` pings each peer every second and keeps the clock offset from
-  the fastest round trip. A play/jump goes out as "bar X starts at T on my clock", and
-  each device converts T to its own clock and re-anchors as clocks drift. Each audio
-  buffer knows when it will be heard (host time + output latency), so speaker latency
-  differences cancel. In the simulated test (`native/Tests`, 4 ms + jitter each way,
-  10% of pings lost) starts land within ±3 ms. Not yet measured on real devices.
-- **Mixed builds:** the messages are byte-for-byte the web-view build's, so a device
-  still on the old build links with the Swift one.
-- A device joining mid-song picks up the running song on the next beat.
-- Charts must match: a device that lacks the song, or has a different bar count, says
-  so in the pedal-setup panel (K).
+☞ A chord the app can't play gets a red outline. It still shows exactly as you typed
+it; it just won't make a sound.
 
-## Page mode
+Each song is saved as its own file on the device.
 
-`G`. One pedal press turns a whole screenful instead of one line, and the lines
-light themselves in between. The tempo comes from the gap between presses: a page is
-many bars of music, so dividing that interval by the beats on the page is a far steadier
-reading than tapping a beat, and it tracks what the band is actually playing rather than
-what the chart says. It drives the click and chord playback too.
+## At rehearsal
 
-Back is two-stage, the same shape as `prevSection`: the first press returns to the top
-of the page you are on, and only a second press leaves for the page before. A fumbled
-page costs one press instead of your place.
+### Keys
 
-The page never turns on its own. If the measured tempo runs past the end of the page the
-highlight parks on the last line and waits -- a page turned early loses everyone's place,
-which is worse than a highlight that sits still. Intervals that imply under 40 or over
-260 bpm (a pause between songs, a stumble, a false step) are discarded rather than
-yanking the tempo, and the last three readings are averaged.
+| Key                          | Does                                                         |
+| ---------------------------- | ------------------------------------------------------------ |
+| `→` `↓` Space Enter PageDown | next line                                                    |
+| `←` `↑` Backspace PageUp     | back a line                                                  |
+| `]` `[` (or Shift + arrow)   | next / previous section                                      |
+| Home or `R`                  | back to bar 1                                                |
+| `S` or Esc                   | song list                                                    |
+| `P`                          | play / stop at the song's tempo                              |
+| `C` · `H` · `N`              | click · chords · bass, on or off                             |
+| `J`                          | chord sound: pad, keys, organ, pluck                         |
+| `+` `-` · `.` `,` · `0`      | tempo ±1 · ±5 bpm · back to the chart's tempo                |
+| `T`                          | tap tempo                                                    |
+| `O`                          | loop this section                                            |
+| `B`                          | tempo & practice panel                                       |
+| `G`                          | page mode                                                    |
+| `L`                          | go solo / rejoin linked screens                              |
+| `K`                          | pedal setup: shows what any key, pedal or MIDI message sends |
+| `F`                          | full screen (Mac)                                            |
 
-## Input: built for a foot pedal we don't own yet
+On a touch screen, tap the right two-thirds of the stage for the next line and the
+left third to go back, and swipe for a whole page. The buttons along the top do the
+rest.
 
-Every input becomes a named **action** (`next`, `prev`, `nextSection`, `play`...).
-Bindings live in `native/Shared/Config.swift` (key names are the web's `KeyboardEvent.key`
-names, so old `config.js` lists carry over). A new input device = something that calls
-`Rehearsal.fire(action)` (or `key(...)` / `midi(...)` to show up in the setup panel).
+### Pedals and clickers
 
-- **Today:** keyboard, a wireless mouse (right ⅔ of the screen = next, left ⅓ = back), or
-  any wireless presentation clicker (they send PageUp/PageDown, already bound).
-- **Bluetooth/USB page-turner pedals** (AirTurn, PageFlip, iRig BlueTurn, generic
-  "page turner pedal"): they act as keyboards and send arrows or PageUp/PageDown.
-  **Already bound, no code needed.** Prefer a 2-button model (next + back). A
-  3–4-button one can map the extras to `nextSection` / `play`.
-- **Pedal setup panel** (`K`): shows every key/click/MIDI message and the action it
-  maps to. That's how to find what an unknown pedal sends, then add it to `Config.swift`.
-- **MIDI footswitches**: always on (CoreMIDI: USB, Bluetooth MIDI, network). `cc` /
-  `note` / `pc` rules in `Config.swift`. **Untested without hardware.** `M` in the
-  setup panel lists connected MIDI devices.
+Most Bluetooth page-turner pedals (AirTurn, PageFlip, iRig BlueTurn and the generic
+ones) pretend to be a keyboard and send arrow keys or PageUp/PageDown, which already
+work. Pair it and step on it. Presentation clickers work the same way.
 
-## Roadmap / not built yet
+Got one that sends something stranger? Press `K`, step on it, and the panel shows what
+it sent. Add that to `native/Shared/Config.swift`. MIDI footswitches work too, over USB,
+Bluetooth MIDI or the network, with their rules in the same file. (They're untested,
+because we don't own one yet. Same goes for the pedal. It's on the list.)
 
-- **Sync to the recording** (play the track, chart follows it). The bar grid fits
-  Echoes through Chorus 2, but from the Bridge on the vocals land 2–4 s earlier than
-  lead.md's bar numbers predict. Either the recorded bridge is shorter than 24 bars or
-  something shifts. Needs a per-section anchor map (bar → seconds) before it's
-  trustworthy. The karaoke `.ass` files + beat tracking (librosa) are the raw material.
-- **Setlists**: an ordered list of songs, where "next" at the end of a song moves to the next song.
-- **Per-instrument views**: bass.md / drums.md exist for some songs. A `V` toggle
-  could swap the chord grid for bass notes or drum cues.
+### Playing along
+
+`P` counts in one bar, then walks the chart bar by bar. The click is placed on an exact
+audio sample, not a timer, so it doesn't drift. `B` opens the practice panel:
+
+- ±1 or ±5 bpm, 50–100% speed, and tap tempo
+- loop a section or a single line
+- a **speed trainer** that adds a few bpm every time the loop comes around, until
+  you're back at full tempo
+
+Tempo changes made mid-song wait for the next downbeat, so the groove doesn't stumble.
+Each device remembers its own tempo for each song.
+
+For sound, `C` is the click and `H` plays the chart's chords in one of four patches:
+Pad, Keys, Organ, or Pluck, which strums every beat. `N` adds a bass note on each chord's
+root, alone or under the chords. It's a guide to play over, not a backing track.
+
+### Page mode (`G`)
+
+One pedal press turns a whole screenful instead of one line, and the lines light up on
+their own in between. The tempo comes from how long you took over the last page, so it
+follows what the band is actually playing, not what the chart says.
+
+The page never turns by itself: if the band drags, the highlight waits on the last
+line. Back goes to the top of the current page first, then to the page before, so a
+fumbled press costs you one tap instead of your place.
+
+### Linked screens
+
+Every copy of the app nearby links up on its own, over Wi-Fi, peer-to-peer Wi-Fi or
+Bluetooth, and follows whoever touched something last: song, line, play/stop, jumps and
+tempo. Sounds stay per device. The header shows **Linked · 3**, and `L` takes one screen
+solo (press it again to rejoin and lead). Say yes when it asks for Local Network
+permission.
+
+Clocks are synced between devices so everyone's click lands together: within ±3 ms in
+the simulated test. Real-room numbers are still to come.
+
+**Heads up:** right now _any_ copy of the app nearby joins, and the link isn't
+encrypted. It only carries positions (which song, which line, the tempo), never the
+lyrics or chords. That's fine in your rehearsal space, but at a venue where another
+band runs it too, their screens would follow yours. Band pairing and encryption are
+next on the roadmap.
+
+## Bringing in charts you already have
+
+If you already keep charts as text, the app can import them. Here's the format:
+
+```text
+# Night Drive
+128 bpm / Dm
+
+## Verse 1 — bars 1-8
+| Dm //// | Dm //// | Bb //// | G7 //// |
+Headlights on the overpass
+| Dm //// | Bb // C // | Gm //// | A7 //// |
+second line of the verse
+```
+
+`##` starts a section (the bar range is optional). A row runs between `|` bars, with one
+`/` per beat, and the lines under it are its lyrics. `empty` or `N.C.` means no chord,
+and a `(cue)` cell adds a note. A `meta.md` next to the chart can supply the tempo and
+key.
+
+For now, import goes through `build.py`, which turns a folder of `<song>/lead.md` charts
+into one `charts/songs.js`:
+
+```bash
+python3 build.py --songs ~/my-charts   # writes charts/songs.js and prints chart warnings
+python3 build.py --check               # just the warnings
+```
+
+The app reads `songs.js` at launch, either the copy built into the app or one you drop
+into its songs folder:
+
+- **Mac:** View > Show Songs Folder, then ⌘R
+- **iPad / iPhone:** the Files app > On My iPad > OO Rehearsal, then relaunch
+
+New songs are added and changed ones updated, but **a song you've edited or deleted in
+the app is never overwritten.** An Import button inside the app is on the roadmap.
+
+☞ Got a recorded bass part? Save it as `midi/<song>-bass.mid` and the bass plays that
+instead of root notes. See [`native/README.md`](native/README.md#played-parts-midi).
+
+Your charts never live in this repo: `charts/songs.js` and `midi/` are gitignored, so
+your unreleased lyrics stay yours. (OWNER/OPERATORS keeps its charts in a separate band
+repo that includes this one as a submodule, so `build.py` with no arguments reads
+`../songs`.)
+
+## Under the hood
+
+SwiftUI draws the screen, AVAudioEngine makes the sound, CoreMIDI listens for pedals,
+and MultipeerConnectivity links the screens. It's one codebase for Mac, iPad and
+iPhone.
+
+```text
+build.py         lead.md charts -> charts/songs.js
+charts/          songs.js (generated, gitignored) and the demo song
+native/
+  Shared/        the app: Rehearsal (the brain), StageView (the screen), Synth,
+                 Sync + PeerLink (linked screens), SongStore + SongEditor (songs)
+  Tests/         command-line tests, no Xcode needed: ./Tests/run.sh
+  iOS/ macOS/    the platform shells
+```
+
+More detail lives in [`native/README.md`](native/README.md) (building, installing, how
+the pieces fit, and the gotchas that each cost an evening) and in
+[`AGENTS.md`](AGENTS.md) (for AI coding agents, and the curious).
+
+## Roadmap
+
+- Band pairing and encryption for linked screens
+- Songs that sync across a band's devices: in the room first, then over iCloud
+- An Import button for charts, and PDF export for printing
+- Setlists
+- Per-instrument views (bass notes, drum cues)
+- Following along with a recording
 
 ## License
 
-MIT (see `LICENSE`), copyright Rack and Pinecone LLC. Open source, and it can be sold
-(on the App Store or anywhere else). The license covers the code, not the band's songs:
-charts, lyrics and played parts never live in this repo.
+MIT, copyright Rack and Pinecone LLC. Use it, change it, even sell it; just keep the
+notice. The license covers the code. Your songs are yours.
