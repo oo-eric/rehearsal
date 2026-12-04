@@ -18,9 +18,9 @@ func spin(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval
 func section(_ name: String) { print("\n== \(name)") }
 
 let here = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
-let demo = try! SongLibrary.parse(Data(contentsOf: here.appendingPathComponent("../app/songs.example.js")))
+let demo = try! SongLibrary.parse(Data(contentsOf: here.appendingPathComponent("../charts/songs.example.js")))
 
-// MARK: - chords: same answers as app/chords.js
+// MARK: - chords: same answers as the retired web version's chords.js
 
 section("chord parsing vs the JS parser (Tests/chords-ref.json)")
 do {
@@ -151,7 +151,7 @@ check(waltz[0].bassPart?.notes(from: 1, to: 2).map { $0.note } == [40 + MidiPart
 check(demo.allSatisfy { $0.bassPart == nil }, "songs without a file keep the generated bass")
 
 let realMid = here.appendingPathComponent("../midi/digital-love-glitch-bass.mid")
-let realSongs = here.appendingPathComponent("../app/songs.js")
+let realSongs = here.appendingPathComponent("../charts/songs.js")
 if FileManager.default.fileExists(atPath: realMid.path), let all = try? SongLibrary.parse(Data(contentsOf: realSongs)),
    let dlg = all.first(where: { $0.slug == "digital-love-glitch" }) {
     SongLibrary.attachParts([dlg], dirs: [realMid.deletingLastPathComponent()])
@@ -182,7 +182,7 @@ if FileManager.default.fileExists(atPath: realMid.path), let all = try? SongLibr
               "\(f): \(p.leadIn)-bar lead-in, \(p.fit.hits)/\(p.fit.of) chord changes on the root")
     }
 } else {
-    print("skip Digital Love Glitch part (needs ../midi and app/songs.js)")
+    print("skip Digital Love Glitch part (needs ../midi and charts/songs.js)")
 }
 let bassOut = render(1.0) { $0.bass(note: 45, at: 0.1, dur: 0.4, vel: 100) }
 let bs = stats(bassOut[4410..<22050])
@@ -341,7 +341,7 @@ let hub = Hub()
 func device(_ n: String) -> Rehearsal {
     UserDefaults.standard.removeObject(forKey: Rehearsal.Saved.key)
     let m = Rehearsal(synth: nil, sync: Sync(link: FakeLink(n, hub)))
-    m.boot((try! SongLibrary.parse(Data(contentsOf: here.appendingPathComponent("../app/songs.example.js"))), "test"))
+    m.boot((try! SongLibrary.parse(Data(contentsOf: here.appendingPathComponent("../charts/songs.example.js"))), "test"))
     m.closePicker()
     return m
 }

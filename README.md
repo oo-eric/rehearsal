@@ -7,7 +7,7 @@ paper charts. Nearby copies link up and stay on the same song and beat.
 
 ```text
 rehearsal/
-  build.py          lead.md -> app/songs.js (and --zip -> dist/OO-Rehearsal.zip)
+  build.py          lead.md -> charts/songs.js
   native/           THE APP: SwiftUI, one codebase for Mac + iPad + iPhone. See native/README.md
     Shared/
       Rehearsal.swift   navigation, page mode, tempo timeline, practice tools, sync state
@@ -18,17 +18,16 @@ rehearsal/
       Config.swift      key/pedal/MIDI bindings (the file a bandmate might edit)
       Song.swift        reads songs.js; AppCore.swift wires it all together
     Tests/          command-line tests: chords, synth, timeline, sync (./Tests/run.sh)
-  app/              the old web version (browser fallback) + where songs.js lives
+  charts/
     songs.js        GENERATED from the charts. Gitignored: the lyrics stay private.
     songs.example.js  demo song, so a fresh clone runs. songs.js overrides it.
-    HOW TO USE.txt  the card for whoever is at the band computer
   dist/             build output (gitignored)
 ```
 
 The app used to be a web page in a WKWebView. It is now native Swift end to end
 (SwiftUI views, AVAudioEngine synth, CoreMIDI, MultipeerConnectivity), on macOS 12+ and
-iOS 15+. `app/` still runs in a browser as a fallback, but new features land in Swift
-first; see [The web version](#the-web-version).
+iOS 15+. The old browser version (`app/`) is retired: it was removed on 2026-12-03 and
+lives on only in git history (`git log -- app/`).
 
 ## Where the songs come from
 
@@ -36,7 +35,7 @@ This repo is private (`oo-eric/rehearsal`, so cloning it, or running
 `git submodule update` in the band repo, needs GitHub access), and the charts still
 stay out of it. It lives inside the band repo as a git submodule at `rehearsal/`, and `build.py` reads `../songs/<slug>/lead.md` (or
 `--songs DIR`). A fresh clone with no charts shows the demo song. The band computer
-gets real songs through the zip, never through GitHub.
+gets real songs through the app build (or a `songs.js` dropped in), never through GitHub.
 
 `songs/<slug>/lead.md`. `build.py` parses every song that has one: `## Section — bars A-B`
 headings, `| Chord //// |` rows (split bars like `| A // E // |` keep their beats),
@@ -48,7 +47,6 @@ rebuild.**
 ```bash
 python3 rehearsal/build.py          # rebuild songs.js (prints chart warnings)
 python3 rehearsal/build.py --check  # warnings only
-python3 rehearsal/build.py --zip    # + dist/OO-Rehearsal.zip for the band computer
 python3 build.py --songs ~/charts   # charts somewhere other than ../songs
 ```
 
@@ -59,7 +57,7 @@ The app reads `songs.js` as is (the JSON inside it), so the file the band passes
 didn't change. To update charts without rebuilding the app, drop a new `songs.js` into
 the app's songs folder (Mac: View > Show Songs Folder, then ⌘R; iPad/iPhone: Files app >
 On My iPad > OO Rehearsal, then relaunch). A rebuilt app bundles whatever is in
-`app/songs.js`.
+`charts/songs.js`.
 
 ## Modes
 
@@ -109,7 +107,6 @@ to take one screen solo, then again to rejoin, which also makes that screen the 
 - A device joining mid-song picks up the running song on the next beat.
 - Charts must match: a device that lacks the song, or has a different bar count, says
   so in the pedal-setup panel (K).
-- Plain browsers have no transport, so the web version stays solo.
 
 ## Page mode
 
@@ -158,12 +155,3 @@ names, so old `config.js` lists carry over). A new input device = something that
 - **Setlists**: an ordered list of songs, where "next" at the end of a song moves to the next song.
 - **Per-instrument views**: bass.md / drums.md exist for some songs. A `V` toggle
   could swap the chord grid for bass notes or drum cues.
-- **Retire the web version** once the Swift app has a rehearsal or two behind it.
-
-## The web version
-
-`app/` is the original browser app (classic scripts, runs from `file://`, Chrome or
-Safari). It still works and still reads the same `songs.js`, but it is frozen at the
-feature set of the Swift port (tempo, practice, page mode, chords + bass, solo only:
-no linked screens in a browser). Open `app/index.html`, or `build.py --zip` for a
-folder to copy to any Mac. Its own key bindings are in `app/config.js`.

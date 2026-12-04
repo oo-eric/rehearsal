@@ -11,8 +11,9 @@ heading.
 A native SwiftUI app for Mac, iPad and iPhone (macOS 12+ / iOS 15+). It shows a song's
 current section, chord bars and lyric line big enough to read across a rehearsal room,
 with a tempo timeline, click, chord/bass playback, and nearby devices linked over
-MultipeerConnectivity so every screen stays on the same bar. `app/` is the older web
-version, frozen; new features go in Swift only.
+MultipeerConnectivity so every screen stays on the same bar. Swift is the only
+version: the old browser app (`app/`) was retired on 2026-12-03 and lives only in git
+history. Don't revive it or port features back to it.
 
 It was built for the band OWNER/OPERATORS. The repo is a **git submodule** of the band
 repo (`../`, at `rehearsal/`), and `build.py` reads charts from `../songs/<slug>/lead.md`.
@@ -43,7 +44,7 @@ committing to an approach):
 
 **Decided (2026-12-03):** the audience is bands like OWNER/OPERATORS, on Apple devices
 only for now. So CloudKit is the sync backend (no server of our own, no accounts beyond
-iCloud), and the web version (`app/`) gets no sync or editing: it stays frozen.
+iCloud). The web version is retired, so nothing needs to sync with a browser.
 
 Still open: whether the lead.md text format is the canonical public format, and
 whether to keep the iOS 15 / macOS 12 floor (it keeps the band's iPad 5th gen working
@@ -72,9 +73,9 @@ plain `CKDatabase` operations).
 
 ## Private by design: never commit songs
 
-Lyrics and played parts of unreleased songs stay out of git. `app/songs.js` (generated)
+Lyrics and played parts of unreleased songs stay out of git. `charts/songs.js` (generated)
 and `midi/` are gitignored. Don't un-ignore them, force-add them, paste chart lyrics
-into tests, docs or commit messages, or publish them anywhere. `app/songs.example.js`
+into tests, docs or commit messages, or publish them anywhere. `charts/songs.example.js`
 (a demo 12-bar blues) is the only song that belongs in the repo. Test fixtures use
 made-up charts.
 
@@ -101,8 +102,8 @@ gitignored. Read the gotchas in `native/README.md` before touching build scripts
 
 - **Update the README for any behavior you change.** Keys, modes, file locations and
   device support are documented for the band, not just for agents.
-- **Keep the old link working.** The sync message JSON is shared with the web-view
-  build. Change it deliberately, with a version bump in `PeerLink.protocolVersion`.
+- **Keep the old link working.** The sync message JSON is shared with older app
+  builds (the WKWebView wrapper) that may still be on band devices. Change it deliberately, with a version bump in `PeerLink.protocolVersion`.
 - **Test on the oldest target.** macOS 12 and iPadOS 15/16 APIs only, unless the
   minimum OS changes (an open question above). Check availability before using a new API.
 - **Prefer editing existing files over adding new ones.** When a file grows long, split

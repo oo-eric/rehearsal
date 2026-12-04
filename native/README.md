@@ -2,19 +2,8 @@
 
 The rehearsal display, in Swift: SwiftUI for the screen, AVAudioEngine for the click,
 chords and bass, CoreMIDI for pedals, MultipeerConnectivity for linked screens. One
-codebase (`Shared/`) builds for macOS 12+ and iOS 15+. It used to wrap the web version
-(`../app/`) in a WKWebView; it doesn't anymore. The web version still runs in a browser.
-
-|                                                            | Web (`app/index.html` in a browser) | This app                                              |
-| ---------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------- |
-| MIDI foot pedals                                           | Chrome only                         | **Built in** (CoreMIDI: USB, Bluetooth MIDI, network) |
-| Screen stays on                                            | `caffeinate` / System Settings      | **Automatic** (Mac and iPad)                          |
-| Click track with the iPad silent switch on                 | muted                               | **Plays**                                             |
-| Bluetooth page-turner pedals on iPhone/iPad                | only with keyboard focus            | **Always** (caught app-wide)                          |
-| Tap for the next line, swipe for the next page             | tap only                            | **Both**                                              |
-| Update songs without rebuilding                            | swap `songs.js`                     | drop `songs.js` in the app's songs folder             |
-| Icon in the Dock / home screen                             | no                                  | yes                                                   |
-| Linked screens (all devices follow the same song and beat) | no                                  | **Yes** (see `../README.md`)                          |
+codebase (`Shared/`) builds for macOS 12+ and iOS 15+. It started as a WKWebView
+around a browser version, which has since been retired (it's in git history only).
 
 ## Which devices
 
@@ -26,7 +15,7 @@ Set by what current Xcode (27) can still target:
 - **iPad: iPadOS 15 or newer**: iPad Air 2+, iPad mini 4+, iPad 5th gen+, any iPad Pro.
   iPhone works too.
 
-Older than that needs an older Xcode, or just use the web version in Safari.
+Older than that needs an older Xcode.
 **Tested** (Swift build) on macOS 27 (Apple silicon) and the iOS 27 iPhone and iPad
 simulators, and run on an iPhone 17 Pro (iOS 27) and the band's iPad 5th gen (iPadOS
 16.7, the oldest iPad it supports). Not yet run on the band computer.
@@ -99,7 +88,7 @@ these. Chart-only changes don't need any of this: drop a new `songs.js` in (see 
 
 A `songs.js` there wins over the one built into the app. The pedal-setup panel (K)
 says which one loaded. The app reads the JSON inside `songs.js` directly
-(`Song.swift`), so it's the same file the web version and `build.py` use.
+(`Song.swift`), so it's the same file `build.py` writes.
 
 ## Played parts (MIDI)
 

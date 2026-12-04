@@ -71,14 +71,14 @@ cp "$SRC/icon-1024.png" "$ICONSET/icon_512x512@2x.png"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
 # --- the charts: songs.js (built by build.py) and the demo song, as plain resources ---
-cp ../app/songs.example.js "$APP/Contents/Resources/"
+cp ../charts/songs.example.js "$APP/Contents/Resources/"
 if [[ -d ../midi ]]; then           # played parts (midi/<slug>-bass.mid)
   mkdir -p "$APP/Contents/Resources/midi" && cp ../midi/*.mid "$APP/Contents/Resources/midi/" 2>/dev/null || true
 fi
-if [[ -f ../app/songs.js ]]; then
-  cp ../app/songs.js "$APP/Contents/Resources/"
+if [[ -f ../charts/songs.js ]]; then
+  cp ../charts/songs.js "$APP/Contents/Resources/"
 else
-  echo "note: no app/songs.js -- the app will show the demo song. Run: python3 ../build.py"
+  echo "note: no charts/songs.js -- the app will show the demo song. Run: python3 ../build.py"
 fi
 
 # --- ad-hoc sign: copy to any Mac, right-click > Open once ------------------
