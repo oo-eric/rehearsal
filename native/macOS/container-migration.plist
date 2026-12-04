@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Container migration: the first time a sandboxed build launches, macOS MOVES these into
+     the app's container (~/Library/Containers/online.owneroperators.rehearsal/Data/...).
+     Without it the Mac App Store version would start with an empty library.
+     - OO Rehearsal/: songs.js drop-in, midi/, and the Song Library (one JSON per song).
+     - The two preferences files: saved tempos, last song, sound settings. The .mac one is
+       from before the Mac app shared the iOS bundle ID (2026-12-04); Rehearsal.Saved
+       copies it into the current domain on first launch.
+     It runs once, and it's a move: an unsandboxed build run afterwards won't see the data. -->
+<plist version="1.0">
+<dict>
+	<key>Move</key>
+	<array>
+		<string>${ApplicationSupport}/OO Rehearsal</string>
+		<string>${Library}/Preferences/online.owneroperators.rehearsal.plist</string>
+		<string>${Library}/Preferences/online.owneroperators.rehearsal.mac.plist</string>
+	</array>
+</dict>
+</plist>

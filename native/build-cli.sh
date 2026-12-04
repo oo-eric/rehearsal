@@ -3,6 +3,11 @@
 #
 #   ./build-cli.sh          universal (Intel + Apple silicon) -> ../dist/OO-Rehearsal-mac.zip
 #   ./build-cli.sh native   this Mac's arch only (faster; for a quick local test)
+#   SANDBOX=1 ./build-cli.sh   sign with macOS/AppStore.entitlements (the App Store sandbox),
+#                              to test sandboxing. WARNING: the first sandboxed launch MOVES
+#                              this Mac's songs and settings into the app's container
+#                              (macOS/container-migration.plist); unsandboxed builds then
+#                              start empty. Don't run it on the band computer by accident.
 #
 # build.sh is the Xcode path and stays the source of truth for project settings.
 # This script mirrors project.yml's macOS target by hand: same bundle id, same
@@ -15,7 +20,8 @@ cd "$(dirname "$0")"
 SDK=$(xcrun --show-sdk-path)
 DEPLOY=12.0                                   # matches project.yml deploymentTarget.macOS
 NAME="OO Rehearsal"
-BUNDLE_ID=online.owneroperators.rehearsal.mac # matches project.yml
+VERSION=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' project.yml)   # from project.yml
+BUNDLE_ID=online.owneroperators.rehearsal     # matches project.yml (shared with iOS since 2026-12-04)
 OUT=build/cli
 APP="$OUT/$NAME.app"
 
@@ -47,6 +53,8 @@ sed -e 's/$(DEVELOPMENT_LANGUAGE)/en/g' \
     -e "s/\$(PRODUCT_NAME)/$NAME/g" \
     -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/g" \
     -e "s/\$(MACOSX_DEPLOYMENT_TARGET)/$DEPLOY/g" \
+    -e "s/\$(MARKETING_VERSION)/$VERSION/g" \
+    -e "s/\$(CURRENT_PROJECT_VERSION)/$(date +%Y%m%d%H%M)/g" \
     macOS/Info.plist > "$APP/Contents/Info.plist"
 # Keys Xcode would add from project.yml / the asset catalog.
 plutil -insert CFBundleIconFile -string AppIcon "$APP/Contents/Info.plist"
@@ -81,8 +89,15 @@ else
   echo "note: no charts/songs.js -- the app will show the demo song. Run: python3 ../build.py"
 fi
 
+cp macOS/container-migration.plist "$APP/Contents/Resources/"
+
 # --- ad-hoc sign: copy to any Mac, right-click > Open once ------------------
-codesign --force --sign - --timestamp=none "$APP"
+if [[ "${SANDBOX:-0}" == 1 ]]; then
+  codesign --force --sign - --timestamp=none --entitlements macOS/AppStore.entitlements "$APP"
+  echo "signed SANDBOXED (macOS/AppStore.entitlements)"
+else
+  codesign --force --sign - --timestamp=none "$APP"
+fi
 codesign --verify --strict "$APP"
 
 archs=$(lipo -archs "$APP/Contents/MacOS/$NAME")

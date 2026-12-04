@@ -41,6 +41,9 @@ targets:
       path: iOS/Info.plist
       properties:
         CFBundleDisplayName: OO Rehearsal
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # else XcodeGen writes a literal 1.0
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)         # testflight.sh sets a timestamp
+        ITSAppUsesNonExemptEncryption: false   # only Apple's OS encryption (Multipeer): exempt
         UILaunchStoryboardName: LaunchScreen
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
@@ -78,10 +81,12 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      - path: macOS/container-migration.plist   # moves songs + settings into the sandbox
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: OO Rehearsal
-        PRODUCT_BUNDLE_IDENTIFIER: online.owneroperators.rehearsal.mac
+        PRODUCT_BUNDLE_IDENTIFIER: online.owneroperators.rehearsal   # same as iOS: one listing, universal purchase
         ARCHS: "arm64 x86_64"           # universal: the band computer is Intel
         ONLY_ACTIVE_ARCH: NO
         ENABLE_HARDENED_RUNTIME: NO
@@ -93,6 +98,9 @@ targets:
       path: macOS/Info.plist
       properties:
         CFBundleDisplayName: OO Rehearsal
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # else XcodeGen writes a literal 1.0
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)         # testflight.sh mac sets a timestamp
+        ITSAppUsesNonExemptEncryption: false   # only Apple's OS encryption (Multipeer): exempt
         LSApplicationCategoryType: public.app-category.music
         NSHumanReadableCopyright: OWNER / OPERATORS
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"

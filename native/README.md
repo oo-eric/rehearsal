@@ -43,8 +43,35 @@ Settings > Privacy & Security > **Open Anyway**.) After that it opens normally.
 
 **iPad:** plug it into the Mac, open the project in Xcode, choose the
 `OORehearsal-iOS` scheme and the iPad, press Run. With the paid developer team in
-`project.yml` the install lasts a year. For bandmates' iPads, TestFlight is the
-no-cable route (needs an App Store Connect app record first).
+`project.yml` the install lasts a year. For bandmates' iPads, use TestFlight (below):
+no cable, and updates arrive on their own.
+
+**TestFlight:** `./testflight.sh` archives and uploads the iPad/iPhone app;
+`./testflight.sh mac` does the Mac app. Processing takes 5-15 minutes, then the build shows
+up in App Store Connect > TestFlight. Mac builds install through the TestFlight app on the Mac.
+
+- It builds from `git archive HEAD`, not the working tree, so **commit first**. That
+  also means `charts/songs.js` and `midi/` (gitignored) never ship: anyone with the
+  build gets the demo song only. The band brings its songs in with **Import** (the
+  iCloud copy of `songs.js` works).
+- Signing is manual, using the local **Apple Distribution** cert and the "OO Rehearsal
+  AppStore" profile named in `ExportOptions-AppStore.plist`. The upload goes through
+  the App Store Connect API key in `~/.appstoreconnect/` (`config.json` plus
+  `private_keys/`). The key's role is App Manager, which can't use Xcode's cloud
+  signing. The cert and profile both **expire 2027-08-23**. After that, make new ones
+  and update the profile UUID in the plist.
+- App record: "OO Rehearsal", Apple ID 6843009491, SKU `oo-rehearsal-ios`, bundle ID
+  `online.owneroperators.rehearsal`. The build number is a
+  timestamp, and the version is `MARKETING_VERSION` in `project.yml`.
+- `ITSAppUsesNonExemptEncryption` is `false`: the only encryption is Apple's own
+  (Multipeer), which is exempt, so TestFlight skips the export-compliance question.
+- **Mac:** the archive is signed with `macOS/AppStore.entitlements` (sandboxed), and the
+  script refuses to upload one that isn't sandboxed or lacks `container-migration.plist`.
+  Export uses `ExportOptions-MacAppStore.plist`: the "OO Rehearsal Mac AppStore" profile
+  (expires 2027-08-23) for the app, and the **Mac Installer Distribution** cert (keychain:
+  "3rd Party Mac Developer Installer", expires 2027-12-04) for the `.pkg`. **A TestFlight
+  or App Store install on the band computer is sandboxed, so its first launch moves the
+  songs into the container** (see Mac App Store prep). Plan that switch; don't stumble into it.
 
 **Old iPads (iPadOS 15-16, e.g. the band's iPad 5th gen):** Xcode 27 can't install to
 anything below iOS 17. The iPad doesn't appear as a destination at all, and `devicectl`
@@ -98,6 +125,34 @@ in the app (the song list names the ones it kept), but it does bring back songs 
 in the app. Chart warnings go to the K panel. On iPad, pick the
 song's folder rather than its `lead.md` if it has a `meta.md`: the file picker only
 lets the app read what you picked.
+
+## Mac App Store prep (sandbox)
+
+Not shipped yet, but the groundwork is in:
+
+- **One bundle ID for Mac and iOS:** `online.owneroperators.rehearsal` (the Mac app was
+  `….rehearsal.mac` until 2026-12-04). That gives one App Store listing, universal purchase
+  and, later, one CloudKit container. A bundle ID can't change once an app ships.
+- **Settings follow the rename.** On first launch, `Rehearsal.Saved` copies the old
+  `….rehearsal.mac` preferences (last song, sounds, per-song tempos) to the new ID. It's a
+  copy; the old file stays.
+- **`macOS/container-migration.plist`** ships in every Mac build. It only does something in
+  a *sandboxed* build: on first launch, macOS **moves** `~/Library/Application Support/OO
+  Rehearsal/` (songs.js drop-in, `midi/`, the Song Library) and both preference files into
+  the app's container (`~/Library/Containers/online.owneroperators.rehearsal/`). Without
+  it, the store version would open on the demo song. Tested 2026-12-04 with a copy under
+  a throwaway bundle ID and fake data.
+- **`macOS/AppStore.entitlements`:** the sandbox plus network (linked screens, network
+  MIDI) and read access to files the user picks (Import). `SANDBOX=1 ./build-cli.sh` signs
+  with it.
+
+**Don't run a sandboxed build on the band computer by accident.** The migration is a one-time
+*move*: afterwards an ordinary (unsandboxed) build finds an empty library. Test sandboxing on
+another Mac, or under a different bundle ID as the 2026-12-04 test did.
+
+Done since: macOS is on the App Store Connect record (one listing with iOS), and
+`./testflight.sh mac` archives and uploads (first Mac build 2026-12-04). Still to do:
+checking MIDI pedals inside the sandbox, and the store listing itself.
 
 ## Played parts (MIDI)
 
