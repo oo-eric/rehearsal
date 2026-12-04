@@ -81,10 +81,12 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      - path: macOS/container-migration.plist   # moves songs + settings into the sandbox
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: OO Rehearsal
-        PRODUCT_BUNDLE_IDENTIFIER: online.owneroperators.rehearsal.mac
+        PRODUCT_BUNDLE_IDENTIFIER: online.owneroperators.rehearsal   # same as iOS: one listing, universal purchase
         ARCHS: "arm64 x86_64"           # universal: the band computer is Intel
         ONLY_ACTIVE_ARCH: NO
         ENABLE_HARDENED_RUNTIME: NO
