@@ -59,7 +59,8 @@ then the build shows up in App Store Connect > TestFlight.
   `private_keys/`). The key's role is App Manager, which can't use Xcode's cloud
   signing. The cert and profile both **expire 2027-08-23**. After that, make new ones
   and update the profile UUID in the plist.
-- App record: bundle ID `online.owneroperators.rehearsal`. The build number is a
+- App record: "OO Rehearsal", Apple ID 6843009491, SKU `oo-rehearsal-ios`, bundle ID
+  `online.owneroperators.rehearsal`. The build number is a
   timestamp, and the version is `MARKETING_VERSION` in `project.yml`.
 - `ITSAppUsesNonExemptEncryption` is `false`: the only encryption is Apple's own
   (Multipeer), which is exempt, so TestFlight skips the export-compliance question.
