@@ -131,16 +131,19 @@ func runStoreTests(here: URL) {
     r = try! store.importSongs([b2])
     check(r.keptEdited == [bEdit.title] && store.live.first { $0.slug == b.slug }!.bpm == 120,
           "the launch import never overwrites a song edited in the app")
+    r = try! store.importSongs([b2], policy: .keepEditsRestoreDeleted)
+    check(r.keptEdited == [bEdit.title] && store.live.first { $0.slug == b.slug }!.bpm == 120,
+          "nor does the Import button")
     r = try! store.importSongs([b2], policy: .replace)
-    check(r.updated.count == 1 && store.live.first { $0.slug == b.slug }!.bpm == 90, "an import the user asks for replaces it")
+    check(r.updated.count == 1 && store.live.first { $0.slug == b.slug }!.bpm == 90, ".replace does replace it")
 
     try! store.delete(aNow.id)
     store = fresh()
     check(store.live.map { $0.slug } == [b.slug] && store.docs[aNow.id]?.deleted == true, "a delete leaves a tombstone on disk")
     r = try! store.importSongs([a2])
     check(r.keptDeleted.count == 1 && store.live.count == 1, "the launch import doesn't bring a deleted song back")
-    r = try! store.importSongs([a2], policy: .replace)
-    check(r.updated.count == 1 && store.live.count == 2 && store.docs[aNow.id] != nil, "an asked-for import restores it, same id")
+    r = try! store.importSongs([a2], policy: .keepEditsRestoreDeleted)
+    check(r.updated.count == 1 && store.live.count == 2 && store.docs[aNow.id] != nil, "the Import button restores it, same id")
 
     try! "{ not json".write(to: tmp.appendingPathComponent("broken.json"), atomically: true, encoding: .utf8)
     store = fresh()

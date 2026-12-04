@@ -45,15 +45,18 @@ Planned work, roughly in order (not built yet):
 1. **Song store + lead.md import. Done** (`SongStore.swift`, `LeadSheet.swift`,
    `Tests/StoreTests.swift`). Once a song is in the app, the app is its source: a
    `songs.js` import never overwrites a song edited or deleted in the app
-   (`ImportPolicy.keepEdits`); `.replace` is for an import the user explicitly asks
-   for. No UI for lead.md import yet: that comes with the editor.
+   (`ImportPolicy.keepEdits`). The Import button in the song list (⌘I on Mac) uses
+   `.keepEditsRestoreDeleted`: edits are still kept, deleted songs come back
+   (decided 2026-12-04: no import replaces an in-app edit). `.replace` exists but
+   nothing calls it. Code: `SongStore.readImports`, `Rehearsal.importFiles`.
 2. **Song editor. Done** (`SongEditor.swift` model, `EditorView.swift` screen,
    `Tests/EditorTests.swift`): new/edit/delete from the song list or ⌘N/⌘E, sections
    as cards, tap a bar for the chord pad, split bars, rows with lyric lines and cues,
    repeat/move sections, time signature, undo, bar numbers computed on save. While it's
    open, `Rehearsal.key`/`fire` ignore input and both platforms' key capture passes
-   keys through to text fields. Not built yet: an Import button (lead.md / songs.js
-   from Files), duplicate song, tap tempo in the editor, PDF export for printing.
+   keys through to text fields. Also: Duplicate (an unsaved "(copy)", refused over
+   unsaved changes), a Tap button by the tempo (`TapTempo` in `Clock.swift`, shared
+   with the stage's `T`), and Import. Not built yet: PDF export for printing.
 3. **Sync within a band.** First the in-room path over the existing Multipeer link
    (exchange song revisions on connect), then a CloudKit shared zone per band for
    edits made away from rehearsal. Merge rule: per-song revision, tombstones for

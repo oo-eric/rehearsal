@@ -173,8 +173,11 @@ final class SongStore {
         /// For the automatic songs.js import at launch: add new songs, update songs
         /// that only ever came from an import, leave edited and deleted songs alone.
         case keepEdits
-        /// For an import the user asked for: replace matching songs, edited or not, and
-        /// bring deleted ones back.
+        /// For the Import button: like keepEdits (an edited song is never replaced), but
+        /// a song deleted in the app comes back, since the user just picked it.
+        case keepEditsRestoreDeleted
+        /// Replace matching songs, edited or not, and bring deleted ones back. Not used
+        /// by the app today; for a future "replace my edits" choice.
         case replace
     }
 
@@ -213,7 +216,7 @@ final class SongStore {
             }
             if old.deleted && policy == .keepEdits { report.keptDeleted.append(old.title); continue }
             if !old.deleted && old.sameChart(as: new) { report.unchanged.append(old.title); continue }
-            if old.editedInApp && !old.deleted && policy == .keepEdits { report.keptEdited.append(old.title); continue }
+            if old.editedInApp && !old.deleted && policy != .replace { report.keptEdited.append(old.title); continue }
             var d = old
             d.title = new.title
             d.bpm = new.bpm
@@ -227,6 +230,61 @@ final class SongStore {
             report.updated.append(new.title)
         }
         return report
+    }
+
+    // MARK: the Import button
+
+    /// What the Import button picked, read into songs: a lead.md (or any .md chart), a
+    /// songs.js, a song's folder (holding lead.md and maybe meta.md), or a folder of song
+    /// folders like the band repo's `songs/`. Nothing is written; `importSongs` does that.
+    static func readImports(_ urls: [URL]) -> (docs: [SongDoc], notes: [String]) {
+        var docs: [SongDoc] = [], notes: [String] = []
+        let fm = FileManager.default
+        func readChart(_ url: URL) {
+            do {
+                let imp = try LeadSheet.read(url)
+                guard !imp.doc.sections.isEmpty else {
+                    notes.append("\(url.lastPathComponent): no sections (## lines) found, skipped")
+                    return
+                }
+                docs.append(imp.doc)
+                notes += imp.warnings.map { "\(imp.doc.title): \($0)" }
+            } catch {
+                notes.append("\(url.lastPathComponent): couldn't read (\(error.localizedDescription))")
+            }
+        }
+        func readSongsJS(_ url: URL) {
+            switch SongLibrary.parse(contentsOf: url) {
+            case .success(let songs): docs += songs.map { SongDoc($0, importedFrom: url.lastPathComponent) }
+            case .failure: notes.append("\(url.lastPathComponent): not a songs.js the app can read, skipped")
+            }
+        }
+        func isDir(_ url: URL) -> Bool { (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+
+        for url in urls {
+            // Files picked on iOS are only readable inside this scope (a no-op on the Mac).
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if isDir(url) {
+                let lead = url.appendingPathComponent("lead.md")
+                if fm.fileExists(atPath: lead.path) { readChart(lead); continue }
+                let kids = ((try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+                    .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                let leads = kids.filter(isDir).map { $0.appendingPathComponent("lead.md") }
+                    .filter { fm.fileExists(atPath: $0.path) }
+                leads.forEach(readChart)
+                if leads.isEmpty {
+                    let js = kids.filter { $0.pathExtension == "js" || $0.pathExtension == "json" }
+                    js.forEach(readSongsJS)
+                    if js.isEmpty { notes.append("\(url.lastPathComponent): no lead.md or songs.js inside") }
+                }
+            } else if ["js", "json"].contains(url.pathExtension.lowercased()) {
+                readSongsJS(url)
+            } else {
+                readChart(url)
+            }
+        }
+        return (docs, notes)
     }
 
     // MARK: coding

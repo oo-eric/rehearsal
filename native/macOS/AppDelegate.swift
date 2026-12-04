@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     ///   edit:new       open the song editor on a new song (edit:current: this song)
     ///   select:<s>.<r>.<b>  in the editor, select section s, row r, bar b
     ///   editor:close   close the editor without saving
+    ///   import:<path>  import a file or folder, as if picked with Import
     private func listenForTestCommands() {
         DistributedNotificationCenter.default().addObserver(forName: .init("oo.rehearsal.test"), object: nil,
                                                             queue: .main) { [weak self] n in
@@ -81,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let p = arg.split(separator: ".").compactMap { Int($0) }
                 if p.count == 3 { self.core.model.editor?.select(p[0], p[1], p[2]) }
             case "editor": self.core.model.closeEditor()
+            case "import": self.core.model.importFiles([URL(fileURLWithPath: arg)])
             case "size":
                 let p = arg.split(separator: "x").compactMap { Double($0) }
                 if p.count == 2 { self.window.setContentSize(NSSize(width: p[0], height: p[1])) }
@@ -124,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func reload(_ sender: Any?) { core.model.reloadSongs() }
     @objc private func newSong(_ sender: Any?) { core.model.editSong(nil) }
     @objc private func editSong(_ sender: Any?) { core.model.editSong(core.model.song) }
+    @objc private func importSongs(_ sender: Any?) { core.model.startImport() }
 
     @objc private func showSongsFolder(_ sender: Any?) {
         NSWorkspace.shared.activateFileViewerSelecting([SongLibrary.userSongsFolder()])
@@ -159,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let songMenu = NSMenu(title: "Song")
         songMenu.addItem(withTitle: "New Song", action: #selector(newSong(_:)), keyEquivalent: "n").target = self
         songMenu.addItem(withTitle: "Edit Song", action: #selector(editSong(_:)), keyEquivalent: "e").target = self
+        songMenu.addItem(withTitle: "Import Songs…", action: #selector(importSongs(_:)), keyEquivalent: "i").target = self
         songItem.submenu = songMenu
 
         let viewItem = NSMenuItem(); main.addItem(viewItem)

@@ -41,6 +41,10 @@ final class Rehearsal: ObservableObject {
     /// The song editor, when open. It takes the whole screen, and keys, pedals and taps
     /// leave the rehearsal alone while it's up (keys go to its text fields instead).
     @Published private(set) var editor: SongEditor?
+    /// The Import file picker is up (a binding for .fileImporter, hence settable).
+    @Published var importing = false
+    /// What the last import did, shown in the song list until it next opens.
+    @Published private(set) var importNote: String?
 
     struct Loop: Equatable {
         let from: Int, to: Int
@@ -504,16 +508,11 @@ final class Rehearsal: ObservableObject {
 
     func nudgeTempo(_ d: Int) { setBpm(Double(nowBpm + d)) }
 
-    private var taps: [Double] = []
+    private var taps = TapTempo()
     func tap() {
         guard let s = song else { return }
-        let now = HostClock.now()
-        if let last = taps.last, now - last > 2000 { taps = [] }
-        taps.append(now)
-        if taps.count > 6 { taps.removeFirst() }
-        if taps.count < 3 { showToast("Tap \(taps.count)…"); return }
-        let avg = (taps.last! - taps.first!) / Double(taps.count - 1)
-        setBpm(60000 / avg)
+        guard let bpm = taps.tap() else { showToast("Tap \(taps.taps.count)…"); return }
+        setBpm(bpm)
         showToast("Tap tempo \(bpmOf(s))")
     }
 
@@ -582,12 +581,12 @@ final class Rehearsal: ObservableObject {
     // MARK: toast, idle
 
     private var toastWork: DispatchWorkItem?
-    func showToast(_ text: String) {
+    func showToast(_ text: String, seconds: Double = 1.4) {
         toast = text
         toastWork?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.toast = nil }
         toastWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: w)
     }
 
     private var idleWork: DispatchWorkItem?
@@ -605,6 +604,7 @@ final class Rehearsal: ObservableObject {
     func openPicker() {
         tempoStop()
         pickSel = songs.firstIndex(where: { $0.slug == song?.slug }) ?? 0
+        importNote = nil
         pickerOpen = true
         share()
     }
@@ -623,6 +623,46 @@ final class Rehearsal: ObservableObject {
         tempoOpen = false
         learnOpen = false
         editor = SongEditor(song: s, store: makeStore())
+    }
+
+    /// Duplicate the song in the editor: the editor switches to an unsaved copy.
+    func duplicateInEditor() {
+        if let copy = editor?.duplicate() { editor = copy }
+    }
+
+    /// Import button: open the file picker (StageView hosts it).
+    func startImport() {
+        guard editor == nil else { return }
+        tempoStop()
+        importing = true
+    }
+
+    /// The picked files and folders: read them, add new songs, update ones that only
+    /// ever came from an import, keep songs edited in the app (the report names them),
+    /// bring back deleted ones, then show the song list with what happened.
+    func importFiles(_ urls: [URL]) {
+        let read = SongStore.readImports(urls)
+        for n in read.notes { note("import", n) }
+        var summary: String
+        if read.docs.isEmpty {
+            summary = "Nothing to import" + (read.notes.first.map { ": \($0)" } ?? "")
+        } else {
+            let store = makeStore()
+            store.load()
+            do {
+                let report = try store.importSongs(read.docs, policy: .keepEditsRestoreDeleted)
+                summary = "Imported: " + report.summary
+                if !read.notes.isEmpty { summary += " · \(read.notes.count) chart warning\(read.notes.count == 1 ? "" : "s") (K shows them)" }
+                let first = report.added.first ?? report.updated.first
+                reloadSongs()
+                if let t = first, let s = songs.first(where: { $0.title == t }) { openSong(s.slug, row: 0) }
+            } catch {
+                summary = "Import failed: \(error.localizedDescription)"
+            }
+        }
+        if songs.isEmpty { showToast(summary, seconds: 5); return }
+        openPicker()
+        importNote = summary
     }
 
     /// Close the editor. After a save, reload and open the saved song at `row`; after a

@@ -143,6 +143,96 @@ func runEditorTests(here: URL) {
           && SongEditor.split("Bbmaj7") == SongEditor.Parts(root: "Bb", quality: "maj7", bass: "")
           && SongEditor.split("F#m7(9,11)").quality == "m7(9,11)", "chord symbols split into root / quality / bass")
 
+    section("song editor: duplicate and tap tempo")
+    lib.load()
+    let orig = SongEditor(song: Song(lib.live.first { $0.slug == "night-drive" }!), store: store())
+    orig.setBpm(140)
+    check(orig.duplicate() == nil && orig.error != nil, "no duplicating over unsaved changes")
+    orig.undo()
+    guard let dup = orig.duplicate() else { check(false, "duplicate failed"); return }
+    check(dup.isNew && dup.dirty && dup.doc.title == "Night Drive (copy)" && dup.doc.id != orig.doc.id
+          && dup.doc.sections == orig.doc.sections && dup.doc.bpm == 132, "a copy: new song, same chart, (copy) title")
+    let dupSaved = dup.save()
+    lib.load()
+    check(dupSaved?.slug == "night-drive-copy" && lib.live.first { $0.slug == "night-drive" }?.title == "Night Drive"
+          && lib.live.first { $0.slug == "night-drive-copy" }?.rev == 1, "the copy saves on its own; the original is untouched")
+    check(SongEditor.copyTitle("A (copy)") == "A (copy 2)" && SongEditor.copyTitle("A (copy 2)") == "A (copy 3)"
+          && SongEditor.copyTitle("") == "Untitled (copy)", "copy titles count up")
+
+    let tt = SongEditor(song: nil, store: store())
+    tt.setBpm(100)
+    tt.tapTempo(at: 1000); tt.tapTempo(at: 1500)
+    check(tt.doc.bpm == 100 && tt.tapCount == 2, "two taps don't set the tempo yet")
+    tt.tapTempo(at: 2000); tt.tapTempo(at: 2500)
+    check(tt.doc.bpm == 120, "taps at 500 ms are 120 bpm")
+    tt.tapTempo(at: 9000); tt.tapTempo(at: 9400); tt.tapTempo(at: 9800)
+    check(tt.doc.bpm == 150 && tt.tapCount == 3, "a pause starts over: 400 ms taps are 150 bpm (\(tt.doc.bpm))")
+    tt.undo()
+    check(tt.doc.bpm == 120, "each tap tempo is one undo step")
+
+    section("import button")
+    let imp = FileManager.default.temporaryDirectory.appendingPathComponent("oo-imp-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: imp) }
+    let fm = FileManager.default
+    func write(_ rel: String, _ text: String) {
+        let u = imp.appendingPathComponent(rel)
+        try? fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? text.write(to: u, atomically: true, encoding: .utf8)
+    }
+    let chart = "# Night Drive\n128 bpm / Dm\n\n## Verse 1 — bars 1-2\n| Dm //// | Bb //// |\nHeadlights\n"
+    write("songs/night-drive/lead.md", chart)
+    write("songs/night-drive/meta.md", "**Tempo**: 128\n")
+    write("songs/glass-hour/lead.md", "## Intro\n| E //// |\n")
+    write("songs/glass-hour/meta.md", "**Tempo**: 96\n**Key**: E\n")
+    write("songs/notes-only/README.md", "nothing")
+    write("loose/Paper Moon.md", "## Verse\n| G //// | C //// |\n")
+    write("loose/todo.md", "just a list\n- milk\n")
+    write("loose/songs.js", "window.SONGS = [{\"slug\":\"js-song\",\"title\":\"JS Song\",\"bpm\":100,\"key\":\"\",\"sections\":[{\"name\":\"A\",\"rows\":[{\"bars\":[[{\"c\":\"A\",\"b\":4}]],\"lyrics\":[]}]}]}];")
+
+    let all = SongStore.readImports([imp.appendingPathComponent("songs")])
+    check(all.docs.map(\.slug) == ["glass-hour", "night-drive"], "a folder of song folders imports each lead.md (\(all.docs.map(\.slug)))")
+    check(all.docs.first?.bpm == 96 && all.docs.first?.key == "E", "meta.md beside a lead.md supplies tempo and key")
+    let one = SongStore.readImports([imp.appendingPathComponent("songs/night-drive")])
+    check(one.docs.map(\.title) == ["Night Drive"], "a song's folder imports its lead.md")
+    let loose = SongStore.readImports(["loose/Paper Moon.md", "loose/todo.md", "loose/songs.js", "nope.md"]
+                                        .map { imp.appendingPathComponent($0) })
+    check(loose.docs.map(\.slug) == ["paper-moon", "js-song"] && loose.docs[0].title == "Paper Moon",
+          "loose .md charts and songs.js import; slug and title from the file name (\(loose.docs.map(\.slug)))")
+    check(loose.notes.contains { $0.contains("todo.md") } && loose.notes.contains { $0.contains("nope.md") },
+          "a .md with no chart, and a missing file, are reported, not imported")
+
+    section("import button in the app")
+    let tmp3 = FileManager.default.temporaryDirectory.appendingPathComponent("oo-app3-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: tmp3) }
+    let app3 = Rehearsal(synth: nil, sync: nil)
+    app3.makeStore = { SongStore(dir: tmp3) }
+    app3.loadLibrary = { SongLibrary.load(store: SongStore(dir: tmp3), sources: [], demo: here.appendingPathComponent("../charts/songs.example.js")) }
+    app3.boot()
+    app3.startImport()
+    check(app3.importing, "Import opens the file picker")
+    app3.importing = false
+    app3.importFiles([imp.appendingPathComponent("songs")])
+    check(app3.songs.map(\.slug) == ["glass-hour", "night-drive"] && app3.song?.slug == "glass-hour" && app3.pickerOpen,
+          "imported songs replace the demo, and the song list opens on the first")
+    check(app3.importNote == "Imported: 2 added", "the song list says what happened (\(app3.importNote ?? "nil"))")
+    // Importing again never replaces an in-app edit, but does bring back a deleted song.
+    app3.editSong(app3.songs.first { $0.slug == "night-drive" })
+    app3.editor!.setBpm(90)
+    let r3 = app3.editor!.save()!
+    app3.closeEditor(saved: r3.slug, row: r3.row)
+    app3.importFiles([imp.appendingPathComponent("songs")])
+    check(app3.songs.first { $0.slug == "night-drive" }?.bpm == 90
+          && app3.importNote == "Imported: 1 kept (edited in the app: Night Drive)",
+          "importing again keeps the in-app edit and says so (\(app3.importNote ?? "nil"))")
+    app3.editSong(app3.songs.first { $0.slug == "glass-hour" })
+    _ = app3.editor!.requestDelete(); _ = app3.editor!.requestDelete()
+    app3.closeEditor(deleted: true)
+    app3.importFiles([imp.appendingPathComponent("songs/glass-hour")])
+    check(app3.songs.contains { $0.slug == "glass-hour" } && app3.importNote == "Imported: 1 updated",
+          "importing a deleted song brings it back (\(app3.importNote ?? "nil"))")
+    app3.importFiles([imp.appendingPathComponent("loose/todo.md")])
+    check(app3.songs.count == 2 && app3.importNote?.hasPrefix("Nothing to import") == true, "a file with no chart changes nothing")
+
     section("song editor in the app")
     let tmp2 = FileManager.default.temporaryDirectory.appendingPathComponent("oo-app-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: tmp2) }

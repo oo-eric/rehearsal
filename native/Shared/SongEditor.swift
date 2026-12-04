@@ -37,22 +37,51 @@ final class SongEditor: ObservableObject {
                          Meter(beats: 12, unit: 8)]
 
     /// `song` nil = a new song from scratch.
-    init(song: Song?, store: SongStore) {
-        self.store = store
+    convenience init(song: Song?, store: SongStore) {
         store.load()
-        let start: SongDoc
         if let s = song, let id = s.id, let saved = store.docs[id], !saved.deleted {
-            start = saved
-            isNew = false
+            self.init(doc: saved, original: saved, isNew: false, store: store)
         } else if let s = song {
-            start = SongDoc(s, importedFrom: "songs.js")   // the demo, or songs.js shown unsaved
-            isNew = true
+            let d = SongDoc(s, importedFrom: "songs.js")   // the demo, or songs.js shown unsaved
+            self.init(doc: d, original: d, isNew: true, store: store)
         } else {
-            start = Self.blank()
-            isNew = true
+            self.init(doc: Self.blank(), original: Self.blank(), isNew: true, store: store)
         }
-        doc = start
-        original = start
+    }
+
+    private init(doc: SongDoc, original: SongDoc, isNew: Bool, store: SongStore) {
+        self.store = store
+        self.doc = doc
+        self.original = original
+        self.isNew = isNew
+    }
+
+    /// Duplicate: a new, unsaved song with this one's chart, titled "… (copy)". Nil while
+    /// there are unsaved changes (they'd go into the copy and vanish from the original),
+    /// with `error` saying so.
+    func duplicate() -> SongEditor? {
+        if dirty && !isNew {
+            error = "Save or cancel your changes first, then duplicate."
+            return nil
+        }
+        var copy = SongDoc(slug: "", title: Self.copyTitle(doc.title), bpm: doc.bpm, key: doc.key,
+                           meter: doc.meter, sections: doc.sections)
+        copy.modifiedBy = ""
+        let ed = SongEditor(doc: copy, original: doc, isNew: true, store: store)
+        ed.sel = sel
+        return ed
+    }
+
+    /// "Night Drive" -> "Night Drive (copy)"; "Night Drive (copy)" -> "Night Drive (copy 2)".
+    static func copyTitle(_ t: String) -> String {
+        let base = t.trimmingCharacters(in: .whitespaces)
+        if base.isEmpty { return "Untitled (copy)" }
+        if base.hasSuffix(" (copy)") { return String(base.dropLast(7)) + " (copy 2)" }
+        if let r = base.range(of: #" \(copy (\d+)\)$"#, options: .regularExpression),
+           let n = Int(base[r].filter(\.isNumber)) {
+            return String(base[..<r.lowerBound]) + " (copy \(n + 1))"
+        }
+        return base + " (copy)"
     }
 
     static func blank() -> SongDoc {
@@ -115,6 +144,13 @@ final class SongEditor: ObservableObject {
     func setTitle(_ v: String) { edit("title") { $0.title = v } }
     func setKey(_ v: String) { edit("key") { $0.key = v } }
     func setBpm(_ v: Int) { edit("bpm") { $0.bpm = max(20, min(400, v)) } }
+
+    /// The Tap button by the tempo: from the third tap on, sets the tempo.
+    private var taps = TapTempo()
+    var tapCount: Int { taps.taps.count }
+    func tapTempo(at now: Double = HostClock.now()) {
+        if let bpm = taps.tap(at: now) { setBpm(Int(bpm.rounded())) } else { objectWillChange.send() }
+    }
 
     /// Changing the time signature rescales every bar that was a full bar of the old one,
     /// so a fresh 4/4 chart becomes a 3/4 chart, not a 4/4 chart with a 3/4 label.
