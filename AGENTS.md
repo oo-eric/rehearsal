@@ -108,6 +108,7 @@ From `native/`. Details and install steps are in `native/README.md`.
 ./build.sh          # Mac app, universal (Intel slice required: the band computer is an Intel Mac)
 ./build.sh ios      # iPad compile check
 ./build-cli.sh      # Mac app without Xcode
+./testflight.sh     # iPad/iPhone build to TestFlight, from the last commit (never ships songs.js)
 python3 ../build.py --check   # chart warnings only
 ```
 

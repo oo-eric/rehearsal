@@ -43,8 +43,26 @@ Settings > Privacy & Security > **Open Anyway**.) After that it opens normally.
 
 **iPad:** plug it into the Mac, open the project in Xcode, choose the
 `OORehearsal-iOS` scheme and the iPad, press Run. With the paid developer team in
-`project.yml` the install lasts a year. For bandmates' iPads, TestFlight is the
-no-cable route (needs an App Store Connect app record first).
+`project.yml` the install lasts a year. For bandmates' iPads, use TestFlight (below):
+no cable, and updates arrive on their own.
+
+**TestFlight:** `./testflight.sh` archives and uploads. Processing takes 5-15 minutes,
+then the build shows up in App Store Connect > TestFlight.
+
+- It builds from `git archive HEAD`, not the working tree, so **commit first**. That
+  also means `charts/songs.js` and `midi/` (gitignored) never ship: anyone with the
+  build gets the demo song only. The band brings its songs in with **Import** (the
+  iCloud copy of `songs.js` works).
+- Signing is manual, using the local **Apple Distribution** cert and the "OO Rehearsal
+  AppStore" profile named in `ExportOptions-AppStore.plist`. The upload goes through
+  the App Store Connect API key in `~/.appstoreconnect/` (`config.json` plus
+  `private_keys/`). The key's role is App Manager, which can't use Xcode's cloud
+  signing. The cert and profile both **expire 2027-08-23**. After that, make new ones
+  and update the profile UUID in the plist.
+- App record: bundle ID `online.owneroperators.rehearsal`. The build number is a
+  timestamp, and the version is `MARKETING_VERSION` in `project.yml`.
+- `ITSAppUsesNonExemptEncryption` is `false`: the only encryption is Apple's own
+  (Multipeer), which is exempt, so TestFlight skips the export-compliance question.
 
 **Old iPads (iPadOS 15-16, e.g. the band's iPad 5th gen):** Xcode 27 can't install to
 anything below iOS 17. The iPad doesn't appear as a destination at all, and `devicectl`

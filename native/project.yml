@@ -41,6 +41,9 @@ targets:
       path: iOS/Info.plist
       properties:
         CFBundleDisplayName: OO Rehearsal
+        CFBundleShortVersionString: $(MARKETING_VERSION)   # else XcodeGen writes a literal 1.0
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)         # testflight.sh sets a timestamp
+        ITSAppUsesNonExemptEncryption: false   # only Apple's OS encryption (Multipeer): exempt
         UILaunchStoryboardName: LaunchScreen
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
